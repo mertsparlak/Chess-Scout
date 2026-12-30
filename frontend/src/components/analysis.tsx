@@ -6,7 +6,7 @@ import { Tabs, TabsList, TabsContent, TabsTrigger } from "./ui/tabs";
 import { Button } from "./ui/button";
 import { BlurText, NumberTicker } from "./animations";
 import { Profile } from "./profile";
-import { number, openingName, plain, type Report, type Opening } from "@/lib/report";
+import { number, percent, openingName, plain, type Report, type Opening } from "@/lib/report";
 import { exportMarkdownReport, printPDFReport } from "@/utils/exporter";
 
 const tabs = [
@@ -22,11 +22,11 @@ export default function Analysis({ report: r }: { report: Report }) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
   const { summary: s, repertoire, blunder_timing } = r.profile;
-  const { primary_match: gm, archetype } = r.gm_similarity;
+  const gm=r.gm_similarity?.primary_match;
   const metrics = [
     ["Oyun", s.total_games],
     ["Kazanma", "%" + number(s.win_rate_pct)],
-    ["Doğruluk", "%" + number(s.avg_accuracy_pct)],
+    ["Doğruluk", percent(s.avg_accuracy_pct)],
     ["ACPL", number(s.acpl)],
     ["Büyük hata / oyun", number(s.blunders_per_game)],
   ];
@@ -59,13 +59,15 @@ export default function Analysis({ report: r }: { report: Report }) {
           </div>
         ))}
       </dl>
-      <div className="flex flex-wrap items-start justify-between gap-6 pb-7">
+      <p className="muted mb-5">Değerlendirilen hamle {s.measured}/{s.moves} · ACPL için {s.cp_moves} hamle · Mat içeren {s.mate_moves} hamle · Doğruluk için {s.accuracy_games} oyun</p>
+      {s.measured < s.moves && <p className="text-primary mb-5">Eksik motor verisi var. Ölçülemeyen hamleler puanlara katılmadı.</p>}
+      {gm && r.gm_similarity && <div className="flex flex-wrap items-start justify-between gap-6 pb-7">
         <div className="max-w-xl">
           <p className="label">Oyuncu kimliği</p>
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mt-2">
-            <BlurText text={plain(archetype.badge)} />
+            <BlurText text={plain(r.gm_similarity.archetype.badge)} />
           </h2>
-          <p className="muted mt-2">{archetype.tagline}</p>
+          <p className="muted mt-2">{r.gm_similarity.archetype.tagline}</p>
         </div>
         <div>
           <p className="label">En yakın büyükusta</p>
@@ -77,7 +79,7 @@ export default function Analysis({ report: r }: { report: Report }) {
           </div>
           <p className="muted mt-2">{gm.title}</p>
         </div>
-      </div>
+      </div>}
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList aria-label="Analiz bölümleri" className="print:hidden">
           {tabs.map(([id, name]) => (
@@ -146,12 +148,12 @@ function Openings({
         {list("Beyaz", data.white_top)}
         {list("Siyah", data.black_top)}
       </div>
-      <h4 className="font-semibold mt-6">Zorlandığı açılışlar</h4>
+      <h4 className="font-semibold mt-6">İlk 15 hamlede en yüksek ACPL</h4>
       {data.weakest_openings.length ? (
         data.weakest_openings.map((o) => (
-          <div className="row flex-wrap" key={o.eco + o.name}>
+          <div className="row flex-wrap" key={o.color+o.eco+o.name}>
             <span>
-              <span className="num text-primary">{o.eco}</span>{" "}
+              <span className="num text-primary">{o.color==="white"?"Beyaz":"Siyah"} · {o.games_played} oyun · {o.eco}</span>{" "}
               {openingName(o.name)}
             </span>
             <span className="muted">
@@ -171,25 +173,25 @@ function Timing({
   show,
 }: Section & { timing: Report["profile"]["blunder_timing"] }) {
   const phases = [
-    ["Açılış · 1–15", t.opening_pct, t.opening_blunders],
-    ["Orta oyun · 16–30", t.midgame_pct, t.midgame_blunders],
-    ["Oyun sonu · 31+", t.late_pct, t.late_blunders],
+    ["Açılış · 1–15", t.opening_pct, t.opening_blunders,t.opening_moves],
+    ["Orta oyun · 16–30", t.midgame_pct, t.midgame_blunders,t.midgame_moves],
+    ["Geç aşama · 31+", t.late_pct, t.late_blunders,t.late_moves],
   ] as const;
   return (
     <section className={show ? "section" : "hidden print:block section"}>
       <h3>Hata zamanlaması</h3>
       <p className="font-bold text-primary">{plain(t.peak_phase)}</p>
       <p className="muted mt-1">{t.peak_description}</p>
-      {phases.map(([phase, pct, count]) => (
+      {phases.map(([phase, pct, count, total]) => (
         <div className="mt-6" key={phase}>
           <div className="flex flex-wrap gap-2 justify-between text-sm">
             {phase}
             <span className="num">
-              {count} hata · %{number(pct)}
+              {count}/{total} · {percent(pct)}
             </span>
           </div>
           <div className="mt-2 h-1.5 bg-border">
-            <div className="h-full bg-primary" style={{ width: pct + "%" }} />
+            <div className="h-full bg-primary" style={{ width: (pct??0) + "%" }} />
           </div>
         </div>
       ))}
@@ -235,7 +237,7 @@ function Strategy({
             ["Yapılacaklar", s.dos, Check, "text-positive"],
             ["Kaçınılacaklar", s.donts, X, "text-destructive"],
           ] as const
-        ).map(([title, items, Icon, color]) => (
+        ).filter(([,items])=>items.length).map(([title, items, Icon, color]) => (
           <div key={title}>
             <h4 className="font-bold mb-3">{title}</h4>
             <ul className="space-y-3">

@@ -1,4 +1,5 @@
-export type Scores = Record<string, number>;
+export type Scores = Record<string, number | null>;
+export type Rate = { hits:number;total:number;pct:number|null };
 type Match = {
   name: string;
   title: string;
@@ -13,10 +14,12 @@ export type Report = {
     summary: {
       total_games: number;
       win_rate_pct: number;
-      avg_accuracy_pct: number;
-      acpl: number;
-      blunders_per_game: number;
+      avg_accuracy_pct: number | null;
+      acpl: number | null;
+      blunders_per_game: number | null;
+      measured:number; moves:number; cp_moves:number; mate_moves:number; accuracy_games:number; skipped: Record<string, number>; sources: Record<string,number>;
     };
+    behavior: Record<string,Rate>;
     scores: Scores;
     tactical_weaknesses?: {
       fork_blunders: number;
@@ -28,9 +31,9 @@ export type Report = {
     blunder_timing: {
       peak_phase: string;
       peak_description: string;
-      opening_pct: number;
-      midgame_pct: number;
-      late_pct: number;
+      opening_pct: number|null; opening_moves:number;
+      midgame_pct: number|null; midgame_moves:number;
+      late_pct: number|null; late_moves:number;
       opening_blunders: number;
       midgame_blunders: number;
       late_blunders: number;
@@ -39,14 +42,14 @@ export type Report = {
       white_top: Opening[];
       black_top: Opening[];
       weakest_openings: {
-        eco: string;
+        eco: string|null; color:string;games_played:number;
         name: string;
         win_rate_pct: number;
         acpl: number;
       }[];
     };
   };
-  gm_similarity: {
+  gm_similarity: null | {
     archetype: { badge: string; tagline: string };
     primary_match: Match;
     top_matches: Match[];
@@ -59,9 +62,22 @@ export type Report = {
   };
 };
 
-export const number = new Intl.NumberFormat("tr-TR", {
+const format = new Intl.NumberFormat("tr-TR", {
   maximumFractionDigits: 2,
 }).format;
+
+export const number=(v:number|null|undefined)=> v==null?"—":format(v);
+export const percent=(v:number|null|undefined)=>v==null?"—":"%"+number(v);
+export const fraction=(r: Rate)=>r.total ? `${r.hits}/${r.total} · ${percent(r.pct)}`:"Veri yok";
+export const behaviors = {
+  baseline: "Tüm hamlelerde büyük hata",
+  captures:"Taş alırken büyük hata",
+  cascade:"Hatadan sonraki 3 hamlede büyük hata",
+  after_loss:"Yenilgi sonrası büyük hata",
+  after_win:"Galibiyet sonrası büyük hata",
+  low:"Az sürede büyük hata",
+  normal:"Normal sürede büyük hata",
+};
 
 export function openingName(name: string) {
   return !name || name === "Unknown" ? "Adı belirtilmemiş" : name;

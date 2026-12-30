@@ -54,7 +54,7 @@ export default function Home() {
       });
       if (!response.ok) throw new Error();
       const info = await response.json();
-      setEngine(info.stockfish_available ? "Stockfish 16.1" : "Sezgisel motor");
+      setEngine(info.stockfish_available ? "Stockfish 16.1" : "Motor kapalı");
     } catch {
       setEngine("Çevrimdışı");
     }
@@ -112,7 +112,6 @@ export default function Home() {
       if (
         !res.ok ||
         !data?.profile?.summary ||
-        !data.gm_similarity?.primary_match ||
         !data.counter_strategy
       ) {
         setError(

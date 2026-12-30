@@ -1,155 +1,135 @@
+"""All position records are White POV. Loss and chance changes use the mover's POV."""
+import math
 import os
 import shutil
-import math
-import warnings
-warnings.filterwarnings("ignore", category=DeprecationWarning, module="chess.engine")
+import statistics
 
 import chess
 import chess.engine
-from typing import Dict, Any, Optional
-from app.analytics.tactical_detector import TacticalDetector
 
-PAWN_TABLE = [
-    0,  0,  0,  0,  0,  0,  0,  0,
-    50, 50, 50, 50, 50, 50, 50, 50,
-    10, 10, 20, 30, 30, 20, 10, 10,
-     5,  5, 10, 25, 25, 10,  5,  5,
-     0,  0,  0, 20, 20,  0,  0,  0,
-     5, -5,-10,  0,  0,-10, -5,  5,
-     5, 10, 10,-20,-20, 10, 10,  5,
-     0,  0,  0,  0,  0,  0,  0,  0
-]
 
-KNIGHT_TABLE = [
-    -50,-40,-30,-30,-30,-30,-40,-50,
-    -40,-20,  0,  0,  0,  0,-20,-40,
-    -30,  0, 10, 15, 15, 10,  0,-30,
-    -30,  5, 15, 20, 20, 15,  5,-30,
-    -30,  0, 15, 20, 20, 15,  0,-30,
-    -30,  5, 10, 15, 15, 10,  5,-30,
-    -40,-20,  0,  5,  5,  0,-20,-40,
-    -50,-40,-30,-30,-30,-30,-40,-50,
-]
+def chances(position):
+    if position.get("mate") is not None:
+        return 100.0 if position["mate"] > 0 else 0.0
+    cp = position.get("score_cp")
+    if cp is not None:
+        return 100 / (1 + math.exp(-0.00368208 * min(1000, max(-1000, cp))))
+
+
+def assess(before, after, white):
+    sign = 1 if white else -1
+    a, b = before["score_cp"], after["score_cp"]
+    p, q = chances(before), chances(after)
+    measured = p is not None and q is not None
+    cpl = max(0, sign * (a - b)) if a is not None and b is not None else None
+    loss = max(0, sign * (p - q)) if measured else None
+    accuracy = quality = None
+    if measured:
+        # Lichess win-chance mapping incl. the engine uncertainty allowance.
+        accuracy = max(0, min(100, 103.1668100711649 * math.exp(-0.04354415386754 * loss) - 2.16692474019))
+        quality = ("blunder" if loss >= 15 else "mistake" if loss >= 8
+                   else "inaccuracy" if loss >= 4 else "good")
+    return {
+        "eval_before_cp": a, "eval_after_cp": b, "mate_before": before.get("mate"),
+        "mate_after": after.get("mate"), "cpl": cpl, "accuracy": accuracy,
+        "chance_before": p if white or p is None else 100 - p,
+        "chance_after": q if white or q is None else 100 - q,
+        "loss": loss, "quality": quality, "sources": [before["source"], after["source"]],
+        "best_move_uci": before.get("best_move_uci"), "best_move_san": before.get("best_move_san"),
+        "reply": after.get("best_move_uci"), "line": after.get("line", []),
+    }
+
+
+def game_accuracy(records):
+    valid = [m for m in records if m.get("accuracy") is not None and m.get("weight") is not None]
+    if not valid:
+        return None
+    weighted = sum(m["accuracy"] * m["weight"] for m in valid) / sum(m["weight"] for m in valid)
+    return (weighted + statistics.harmonic_mean(m["accuracy"] for m in valid)) / 2
+
+
+def position(cp=None, mate=None, source="missing", **kwargs):
+    return dict(score_cp=cp, mate=mate, is_mate=mate is not None, source=source, **kwargs)
+
 
 class StockfishEvaluator:
-    def __init__(self, stockfish_path: Optional[str] = None, depth: int = 12):
+    def __init__(self, stockfish_path=None, depth=12, start=True):
         self.depth = depth
-        
-        local_bin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "bin", "stockfish.exe")
-        if stockfish_path and os.path.exists(stockfish_path):
-            self.stockfish_path = stockfish_path
-        elif os.path.exists(local_bin):
-            self.stockfish_path = local_bin
-        else:
-            self.stockfish_path = shutil.which("stockfish")
-
+        path = os.path.join(os.path.dirname(__file__), "..", "..", "bin", "stockfish.exe")
+        self.stockfish_path = stockfish_path or (path if os.path.exists(path) else shutil.which("stockfish"))
         self.engine = None
-        if self.stockfish_path and os.path.exists(self.stockfish_path):
+        self.cache = {}
+        if start and self.stockfish_path:
             try:
                 self.engine = chess.engine.SimpleEngine.popen_uci(self.stockfish_path)
-            except Exception as e:
-                print(f"Warning: Could not launch Stockfish at {self.stockfish_path}: {e}")
-                self.engine = None
+            except (OSError, chess.engine.EngineError, TimeoutError):
+                pass
 
-    def evaluate_position(self, board: chess.Board, player_color: chess.Color = chess.WHITE) -> Dict[str, Any]:
-        """
-        Evaluates position from player_color's Point of View (POV).
-        """
-        if self.engine:
+    def evaluate_position(self, board, player_color=chess.WHITE):
+        outcome = board.outcome()
+        if outcome:
+            if outcome.winner is None:
+                return position(0, source="terminal")
+            return position(mate=1 if outcome.winner == player_color else -1, source="terminal")
+        if not self.engine:
+            return position()
+        # Include game history for repetition-sensitive evaluations.
+        key = (board.root().fen(), tuple(board.move_stack), player_color)
+        if key not in self.cache:
             try:
                 info = self.engine.analyse(board, chess.engine.Limit(depth=self.depth))
                 score = info["score"].pov(player_color)
-                best_move = info.get("pv", [None])[0]
+                pv = info.get("pv", [])
+                self.cache[key] = position(
+                    score.score(), score.mate(), "stockfish",
+                    best_move_uci=pv[0].uci() if pv else None,
+                    best_move_san=board.san(pv[0]) if pv else None,
+                    line=[m.uci() for m in pv[:6]],
+                )
+            except (chess.engine.EngineError, TimeoutError, OSError, KeyError):
+                return position()
+        return self.cache[key]
 
-                score_cp = score.score(mate_score=10000)
-                is_mate = score.is_mate()
-
-                return {
-                    "score_cp": score_cp,
-                    "is_mate": is_mate,
-                    "best_move_uci": best_move.uci() if best_move else None,
-                    "best_move_san": board.san(best_move) if best_move else None
-                }
-            except Exception as e:
-                print(f"Stockfish eval error: {e}")
-
-        return self._smart_heuristic_eval(board, player_color=player_color)
-
-    def evaluate_move(self, fen_before: str, played_move_uci: str) -> Dict[str, Any]:
+    def evaluate_move(self, fen_before, played_move_uci):
         board = chess.Board(fen_before)
-        player_color = board.turn
-        played_move = chess.Move.from_uci(played_move_uci)
+        before = self.evaluate_position(board)
+        move = board.parse_uci(played_move_uci)
+        capture = board.is_capture(move)
+        board.push(move)
+        return dict(assess(before, self.evaluate_position(board), not board.turn),
+                    patterns={"is_capture": capture})
 
-        patterns = TacticalDetector.detect_patterns(board, played_move)
+    def analyze(self, game):
+        moves = game["moves"]
+        board = chess.Board(moves[0]["fen_before"])
+        positions = [self.evaluate_position(board)]
+        for m in moves:
+            board.push_uci(m["uci"])
+            value = self.evaluate_position(board)
+            if value["source"] == "missing" and (m["eval_cp"] is not None or m["mate"] is not None):
+                value = position(m["eval_cp"], m["mate"], "pgn")
+            positions.append(value)
 
-        eval_before = self.evaluate_position(board, player_color=player_color)
-        board.push(played_move)
-        eval_after = self.evaluate_position(board, player_color=player_color)
-
-        before_cp = eval_before["score_cp"]
-        after_cp = eval_after["score_cp"]
-        
-        cpl = max(0, before_cp - after_cp)
-        accuracy = round(max(15.0, min(99.0, 103.0 - (0.6 * cpl))), 1)
-
-        move_quality = "good"
-        if cpl >= 200:
-            move_quality = "blunder"
-        elif cpl >= 90:
-            move_quality = "mistake"
-        elif cpl >= 35:
-            move_quality = "inaccuracy"
-
-        return {
-            "eval_before_cp": before_cp,
-            "eval_after_cp": after_cp,
-            "best_move_uci": eval_before["best_move_uci"],
-            "best_move_san": eval_before["best_move_san"],
-            "cpl": cpl,
-            "accuracy": accuracy,
-            "quality": move_quality,
-            "patterns": patterns
-        }
-
-    def _smart_heuristic_eval(self, board: chess.Board, player_color: chess.Color = chess.WHITE) -> Dict[str, Any]:
-        piece_values = {
-            chess.PAWN: 100, chess.KNIGHT: 320, chess.BISHOP: 330,
-            chess.ROOK: 500, chess.QUEEN: 900, chess.KING: 20000
-        }
-        
-        val = 0
-        for sq, piece in board.piece_map().items():
-            p_val = piece_values.get(piece.piece_type, 0)
-            pst_bonus = 0
-            if piece.piece_type == chess.PAWN:
-                pst_bonus = PAWN_TABLE[sq if piece.color == chess.WHITE else chess.square_mirror(sq)]
-            elif piece.piece_type == chess.KNIGHT:
-                pst_bonus = KNIGHT_TABLE[sq if piece.color == chess.WHITE else chess.square_mirror(sq)]
-
-            p_total = p_val + pst_bonus
-            mult = 1 if piece.color == player_color else -1
-            val += mult * p_total
-
-        # 1-ply threat check for side to move
-        if board.turn == player_color:
-            max_opponent_capture = 0
-            for move in board.legal_moves:
-                if board.is_capture(move):
-                    captured = board.piece_at(move.to_square)
-                    attacker = board.piece_at(move.from_square)
-                    if captured:
-                        cap_gain = piece_values.get(captured.piece_type, 0) - piece_values.get(attacker.piece_type, 0)
-                        if cap_gain > max_opponent_capture:
-                            max_opponent_capture = cap_gain
-            val -= max_opponent_capture
-
-        return {
-            "score_cp": val,
-            "is_mate": False,
-            "best_move_uci": None,
-            "best_move_san": None
-        }
+        # One trailing window per ply; repeat the first complete window at the start.
+        win = [chances(p) for p in positions]
+        width = min(8, max(2, len(moves) // 10))
+        records = []
+        for i, m in enumerate(moves):
+            if m["turn"] != game["user_color"]:
+                continue
+            end = max(width, i + 2)
+            window = win[end-width:end]
+            weight = None if None in window else min(12, max(.5, statistics.pstdev(window)))
+            result = assess(positions[i], positions[i+1], m["turn"] == "white")
+            records.append(dict(m, **result, weight=weight, ply=i, patterns={
+                "is_capture": chess.Board(m["fen_before"]).is_capture(chess.Move.from_uci(m["uci"]))
+            }))
+        return records
 
     def close(self):
         if self.engine:
-            self.engine.quit()
+            try:
+                self.engine.quit()
+            except (chess.engine.EngineError, TimeoutError, OSError):
+                self.engine.close()
+            self.engine = None

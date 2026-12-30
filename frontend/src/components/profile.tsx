@@ -7,7 +7,7 @@ import {
   PolarRadiusAxis,
   ResponsiveContainer,
 } from "recharts";
-import { number, type Report } from "@/lib/report";
+import { number, behaviors, fraction, type Report } from "@/lib/report";
 import { cn } from "@/lib/utils";
 
 const dimensions = [
@@ -31,16 +31,16 @@ export function Profile({
   const [overlay, setOverlay] = useState(true);
   const [table, setTable] = useState(false);
   const { scores, tactical_weaknesses: t } = r.profile;
-  const { primary_match: gm, top_matches } = r.gm_similarity;
+  const gm=r.gm_similarity?.primary_match;
   const data = dimensions.map(([key, label]) => ({
     label,
     player: scores[key],
-    master: gm.gm_scores[key] ?? null,
+    master: gm?.gm_scores[key] ?? null,
   }));
   const section = cn("section", !show && "hidden print:block");
   return (
     <>
-      <section className={section}>
+      {gm && r.gm_similarity && <><section className={section}>
         <h3>Stil karşılaştırması</h3>
         <div className="flex flex-wrap items-center gap-x-5 text-sm print:hidden">
           <span className="text-primary font-semibold">
@@ -134,7 +134,7 @@ export function Profile({
       </section>
       <section className={section}>
         <h3>Büyükusta benzerliği</h3>
-        {top_matches.map((m) => (
+        {r.gm_similarity.top_matches.map((m) => (
           <div className="border-b py-3 last:border-0" key={m.name}>
             <div className="flex justify-between gap-3 font-bold">
               {m.name}
@@ -146,29 +146,22 @@ export function Profile({
           </div>
         ))}
       </section>
+      </>}
       <section className={section}>
         <h3>Davranış göstergeleri</h3>
-        {[
-          ["Materyal tuzağına düşme", "GreedIndex"],
-          ["İlk hatadan sonra çöküş", "CascadeBlunderRisk"],
-          ["Yenilgi sonrası risk", "TiltIndex"],
-          ["Galibiyet sonrası aşırı güven", "OverconfidenceIndex"],
-        ].map(([label, key]) => (
-          <div className="row" key={key}>
-            {label}
-            <span className="num">%{scores[key]}</span>
-          </div>
+        {Object.entries(behaviors).map(([key,label])=>(
+          <div className="row" key={key}>{label}<span className="num text-right">{fraction(r.profile.behavior[key])}</span></div>
         ))}
       </section>
       {t && (
         <section className={section}>
-          <h3>Taktik göstergeler</h3>
+          <h3>Büyük hatalar ve motorun yanıtları</h3>
           {[
             ["Taş alma hatası", t.capture_blunders],
             ["Çatal", t.fork_blunders],
             ["Açmaz", t.pin_blunders],
             ["Açarak saldırı", t.discovered_blunders],
-            ["Kabul edilen vezir değişimi", t.queen_trades_accepted],
+            ["Gerçekleşen vezir değişimi", t.queen_trades_accepted],
           ].map(([name, count]) => (
             <div className="row" key={name}>
               {name}
