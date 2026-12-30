@@ -26,7 +26,9 @@ export function markdown(data:Report) {
     "", "## Oyun sonları",
     ...Object.entries(data.profile.endgames).flatMap(([key,v])=>["### "+label(key)+" · "+v.games+" oyun · "+percent(v.accuracy),...rows({win:v.win,conversion:v.conversion,comeback:v.comeback})]),
     "", "## Karşı strateji", strategy.summary_statement,"",
-    ...[...strategy.exploitation_steps,...strategy.dos,...strategy.donts].map(x=>"- "+x),
+    ...strategy.plans.map(p=>"- "+label(p.side)+" · "+p.text+" "+(p.url??"")),
+    ...strategy.exploitation_steps.map(x=>"- "+x),
+    ...strategy.dos.map(x=>"- Yap · "+x), ...strategy.donts.map(x=>"- Kaçın · "+x),
   ].join("\n");
 }
 

@@ -7,7 +7,7 @@ import { Button } from "./ui/button";
 import { BlurText, NumberTicker } from "./animations";
 import { Results,Clocks,Style } from "./performance";
 import { Positions } from "./positions";
-import { OpeningExplorer } from "./board";
+import { OpeningExplorer,Board } from "./board";
 import { Profile } from "./profile";
 import { number, percent, confidence, fraction, openingName, plain, type Report, type Opening } from "@/lib/report";
 import { exportMarkdownReport, printPDFReport } from "@/utils/exporter";
@@ -224,6 +224,13 @@ function Strategy({
     >
       <h3>Karşı strateji</h3>
       <p className="max-w-3xl leading-relaxed">{s.summary_statement}</p>
+      {s.plans.map((plan,i)=><div className="border-t mt-5 pt-4" key={i}>
+        <h4 className="font-semibold text-primary">{plan.side==="white"?"Beyazla":"Siyahla"} hazırlık · {confidence[plan.confidence]} güven</h4>
+        <p className="my-2">{plan.text}</p>
+        {plan.fen&&<div className="max-w-64"><Board fen={plan.fen} flip={plan.side==="black"}/></div>}
+        {plan.url&&<a className="underline text-sm" href={plan.url} target="_blank" rel="noreferrer">Örnek oyun</a>}
+      </div>)}
+      {!s.plans.length&&!s.dos.length&&!s.donts.length&&s.exploitation_steps.length===1&&<p className="muted mt-3">Kişisel öneri için yeterli tekrar yok.</p>}
       {s.exploitation_steps.length > 0 && (
         <ol className="mt-5">
           {s.exploitation_steps.map((step, i) => (

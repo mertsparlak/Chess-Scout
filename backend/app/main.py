@@ -10,7 +10,7 @@ from app.analytics.stockfish_eval import StockfishEvaluator
 from app.analytics.feature_extractor import FeatureExtractor
 from app.analytics.counter_strategy import CounterStrategyGenerator
 from app.analytics.tactical_detector import TacticalDetector
-from app.analytics.openings import identify, opening_tree, repertoire_diversity
+from app.analytics.openings import identify, opening_tree, repertoire_diversity, backtest
 from app.analytics.metrics import speed
 from app.analytics.positions import critical_positions
 from app.analytics.gm_similarity import GMSimilarityEngine
@@ -98,6 +98,7 @@ def _process_pgn_analysis(pgn_text: str, target_username: Optional[str] = None, 
         g["speed"] = speed(g)
     tree = opening_tree(games)
     archive_count = len(games)
+    holdout = backtest(games)
     if all(g["start"] for g in games):
         games.sort(key=lambda g:g["start"], reverse=True)
     games = games[:limit]
@@ -120,6 +121,7 @@ def _process_pgn_analysis(pgn_text: str, target_username: Optional[str] = None, 
     profile["style"] = {**tendencies(games),**engine_style(pairs)}
     profile["endgames"] = endgames(pairs)
     profile["tree"] = tree
+    profile["holdout"] = holdout
     profile["diversity"] = repertoire_diversity(tree)
     strategy = CounterStrategyGenerator.generate_strategy(profile)
     gm_similarity = GMSimilarityEngine.compute_similarity(profile["style"])

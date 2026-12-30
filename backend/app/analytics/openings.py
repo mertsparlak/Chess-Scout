@@ -97,3 +97,26 @@ def repertoire_diversity(tree):
                     entropy -= r["hits"] * math.log2(r["hits"]/r["total"])
                     total += r["hits"]
     return round(2**(entropy/total),2) if total else None
+
+def backtest(games):
+    """Predict the target's first move on the newest fifth from the older four fifths."""
+    from collections import Counter
+    dated = sorted((g for g in games if g.get("start") and key(g["moves"][0]["fen_before"])==START),
+                   key=lambda g:g["start"])
+    split = len(dated)*4//5
+    counts=defaultdict(Counter)
+    hits=[]
+    for i,g in enumerate(dated):
+        side=g["user_color"]
+        ply=int(side=="black")
+        if len(g["moves"])<=ply:
+            continue
+        m=g["moves"][ply]
+        c=counts[(side,key(m["fen_before"]))]
+        if i<split:
+            c[m["uci"]]+=1
+        elif c.total()>=5:
+            top=c.most_common(2)
+            if len(top)==1 or top[0][1]>top[1][1]:
+                hits.append(top[0][0]==m["uci"])
+    return rate(hits)

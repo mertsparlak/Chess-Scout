@@ -29,6 +29,7 @@ export type Report = {
     outcomes:Record<string,Rates>;
     time:Record<string,{games:number; rates:Rates;seconds:Record<string,{value:number|null;n:number}>}>;
     critical:{examples:Example[];motifs:Record<string,Rate>;missed_mate:Rate};
+    holdout:Rate;
     tree:Record<"white"|"black",Record<string,Edge[]>>;diversity:number|null;
     summary: {
       archive_count:number;total_games: number; sample:Rate; accuracy_confidence:Confidence;
@@ -75,6 +76,7 @@ export type Report = {
     top_matches: Match[];
   };
   counter_strategy: {
+    plans:{side:string;text:string;confidence:Confidence;url:string|null;fen?:string}[];
     summary_statement: string;
     exploitation_steps: string[];
     dos: string[];

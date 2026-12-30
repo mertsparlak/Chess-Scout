@@ -49,6 +49,7 @@ export function OpeningExplorer({profile:p}:{profile:Report["profile"]}){
  return <section className="section col-span-full print:hidden">
    <h3>Açılış ağacı</h3>
    <p className="muted mb-4">{p.summary.archive_count} oyun · İlk 12 hamle · Konum başına etkin tercih sayısı {p.diversity??"—"}</p>
+   <p className="muted mb-4">Geçmişte en sık oynanan ilk yanıtın en yeni beşte birdeki isabeti · {fraction(p.holdout)}</p>
    <div className="flex gap-2 flex-wrap mb-4">{(["white","black"] as const).map(c=><Button key={c} variant={side===c?"default":"outline"} aria-pressed={side===c} onClick={()=>{setSide(c);setPath([])}}>Rakip {c==="white"?"beyaz":"siyah"}</Button>)}</div>
    <div className="grid gap-6 md:grid-cols-[minmax(0,380px)_1fr]">
     <Board key={side+path.length} fen={last?.fen??start} flip={side==="white"} moves={moves} choose={choose} highlight={last?.uci}/>
