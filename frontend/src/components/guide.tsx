@@ -35,11 +35,11 @@ export default function Guide() {
             ],
             [
               "Oyun sayısını belirle",
-              "Son 10, 15 veya 20 oyunu incele. Daha çok oyun seçersen analiz daha uzun sürebilir.",
+              "Son 10, 15, 20 veya 30 oyun motorla incelenir. Açılış ağacı en fazla 100 oyunu kullanır.",
             ],
             [
               "Raporu incele",
-              "Büyükusta benzerliği oyun tarzını karşılaştırır. Güç seviyesini ölçmez. Strateji sekmesinde maç önerilerini bulabilir, raporu PDF veya Markdown olarak kaydedebilirsin.",
+              "Açılışlarda rakibin rengini seç ve tahtadan devam et. Konumlar sekmesinde motorun önerisini oyunda verilen yanıtla karşılaştır. Stratejide hazırlık önerilerini bulabilirsin.",
             ],
           ].map(([title, desc], i) => (
             <li key={title}>

@@ -54,7 +54,11 @@ export default function Home() {
       });
       if (!response.ok) throw new Error();
       const info = await response.json();
-      setEngine(info.stockfish_available ? "Stockfish 16.1" : "Motor kapalı");
+      setEngine(
+        info.stockfish_available
+          ? info.engine_name || "Stockfish"
+          : "Motor kapalı",
+      );
     } catch {
       setEngine("Çevrimdışı");
     }
@@ -109,11 +113,7 @@ export default function Home() {
         }),
       });
       const data = await res.json().catch(() => null);
-      if (
-        !res.ok ||
-        !data?.profile?.summary ||
-        !data.counter_strategy
-      ) {
+      if (!res.ok || !data?.profile?.summary || !data.counter_strategy) {
         setError(
           typeof data?.detail === "string"
             ? data.detail
@@ -267,7 +267,10 @@ export default function Home() {
                         ))}
                       </Select>
                     </div>
-                    <p className="muted">Açılış ağacı için en fazla 100 oyun, motor analizi için son {games} oyun.</p>
+                    <p className="muted">
+                      Açılış ağacı için en fazla 100 oyun, motor analizi için
+                      son {games} oyun.
+                    </p>
                     <Button
                       disabled={loading}
                       className="group min-h-14 text-base mt-1"

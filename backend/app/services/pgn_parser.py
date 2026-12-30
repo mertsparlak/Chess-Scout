@@ -9,7 +9,9 @@ import chess.pgn
 
 def timestamp(headers, date_key, time_key):
     try:
-        return datetime.strptime(f"{headers[date_key]} {headers[time_key]}", "%Y.%m.%d %H:%M:%S")
+        return datetime.strptime(
+            f"{headers[date_key]} {headers[time_key]}", "%Y.%m.%d %H:%M:%S"
+        )
     except (KeyError, ValueError):
         return None
 
@@ -35,14 +37,24 @@ def read_moves(game, seconds, increment):
         before = clocks[color]
         after = node.clock()
         elapsed = node.emt()
-        if elapsed is None and before is not None and after is not None and increment is not None:
+        if (
+            elapsed is None
+            and before is not None
+            and after is not None
+            and increment is not None
+        ):
             elapsed = max(0, before + increment - after)
         clocks[color] = after
         score = node.eval()
         info = {
-            "fen_before": board.fen(), "san": board.san(move), "uci": move.uci(),
-            "move_number": board.fullmove_number, "turn": "white" if color else "black",
-            "clock_before": before, "clock_sec": after, "time_spent_sec": elapsed,
+            "fen_before": board.fen(),
+            "san": board.san(move),
+            "uci": move.uci(),
+            "move_number": board.fullmove_number,
+            "turn": "white" if color else "black",
+            "clock_before": before,
+            "clock_sec": after,
+            "time_spent_sec": elapsed,
             "eval_cp": score.white().score() if score else None,
             "mate": score.white().mate() if score else None,
         }
@@ -66,7 +78,13 @@ class PGNParser:
         while (game := chess.pgn.read_game(stream)) is not None:
             h = dict(game.headers)
             white, black = h["White"].strip(), h["Black"].strip()
-            if h.get("Variant", "").lower() not in ("", "standard", "chess", "normal", "from position"):
+            if h.get("Variant", "").lower() not in (
+                "",
+                "standard",
+                "chess",
+                "normal",
+                "from position",
+            ):
                 skipped["variant"] += 1
                 continue
             if game.errors or not game.board().is_valid():
@@ -78,7 +96,9 @@ class PGNParser:
             if not game.variations:
                 skipped["empty"] += 1
                 continue
-            if white.casefold() == black.casefold() or (not target and white in ("", "?")):
+            if white.casefold() == black.casefold() or (
+                not target and white in ("", "?")
+            ):
                 skipped["ambiguous"] += 1
                 continue
             target = target or white.casefold()
@@ -93,21 +113,45 @@ class PGNParser:
             moves = read_moves(game, base, inc)
             start = timestamp(h, "UTCDate", "UTCTime")
             end = timestamp(h, "EndDate", "EndTime")
-            if start and not end and all(m["time_spent_sec"] is not None for m in moves):
+            if (
+                start
+                and not end
+                and all(m["time_spent_sec"] is not None for m in moves)
+            ):
                 end = start + timedelta(seconds=sum(m["time_spent_sec"] for m in moves))
-            uid = h.get("Link") or h.get("Site","")
+            uid = h.get("Link") or h.get("Site", "")
             if not uid.startswith("https://"):
-                uid = (white,black,h["Result"],tc,start,moves[0]["fen_before"],tuple(m["uci"] for m in moves))
+                uid = (
+                    white,
+                    black,
+                    h["Result"],
+                    tc,
+                    start,
+                    moves[0]["fen_before"],
+                    tuple(m["uci"] for m in moves),
+                )
             if uid in seen:
                 skipped["duplicate"] += 1
                 continue
             seen.add(uid)
-            games.append({
-                "headers": h, "white": white, "black": black,
-                "result": h["Result"], "eco": h.get("ECO") if re.fullmatch("[A-E][0-9]{2}", h.get("ECO", "")) else None,
-                "opening": opening_name(h), "time_control": tc,
-                "base": base, "increment": inc, "start": start, "end": end,
-                "user_color": "white" if target == white.casefold() else "black",
-                "total_moves": len(moves), "moves": moves,
-            })
+            games.append(
+                {
+                    "headers": h,
+                    "white": white,
+                    "black": black,
+                    "result": h["Result"],
+                    "eco": h.get("ECO")
+                    if re.fullmatch("[A-E][0-9]{2}", h.get("ECO", ""))
+                    else None,
+                    "opening": opening_name(h),
+                    "time_control": tc,
+                    "base": base,
+                    "increment": inc,
+                    "start": start,
+                    "end": end,
+                    "user_color": "white" if target == white.casefold() else "black",
+                    "total_moves": len(moves),
+                    "moves": moves,
+                }
+            )
         return games, dict(skipped)

@@ -107,7 +107,24 @@
   .wrap {
     width: 100%;
   }
-  .section,
+  .board {
+    print-color-adjust: exact;
+    max-width: 74mm;
+    break-inside: avoid;
+  }
+  .board [data-side="white"] {
+    color: #fff5df !important;
+  }
+  [data-slot="tabs"] {
+    display: block;
+  }
+  .row {
+    padding-block: 7px;
+  }
+  .section h3 {
+    break-after: avoid;
+  }
+  .row,
   li,
   tr {
     break-inside: avoid;

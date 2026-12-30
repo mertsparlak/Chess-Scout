@@ -6,55 +6,38 @@
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000)](https://nextjs.org)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Chess-Scout**, satranç oyuncularının psikolojik davranma kalıplarını, zamana karşı direncini, açılış zayıflıklarını ve efsanevi Büyükustalarla (GM) olan stil benzerliğini analiz eden; rakibi oyundan düşürmek için adım adım **Karşı Strateji Rehberi (Exploitation Blueprint)** üreten yapay zeka destekli bir oyuncu istihbarat platformudur.
+**Chess Scout** rakibin oynadığı konumları, verdiği yanıtları ve motorun gördüğü fırsatları sorgulayan bir maç hazırlık aracıdır. Lichess ve Chess.com arşivlerini veya PGN metnini kullanır. Arayüzdeki [tasarım sistemi](frontend/DESIGN.md) ve API şeması aynı yerel projede bulunur.
 
----
+## Raporu okuma
 
-## 🔥 Temel Özellikler
+- **Açılışlar** bölümünde rakibin rengini seçin. Taşın bulunduğu kareye, ardından hedef kareye basın veya listedeki hamleyi seçin. İlk 12 tam hamledeki mevcut devamlar, sıklıkları ve örnek oyunlar gösterilir. Aynı konum bir oyunda ilk karşılaşıldığında sayılır. Rok hakları, sıra ve geçerli geçerken alma hakkı korunur.
+- **Konumlar** bölümünde oynanan hamle, motorun alternatifi, oyundaki yanıt ve motorun devamı ayrı gösterilir. Motifler motorun ilk yanıtındaki geometrik adaylardır. Açmaz ve çatal aynı anda görülebilir. Mat önceliklidir. Savunma fırsatında, şah çekilmemişken sıra geçirilse rakibin tek hamlede matı olup olmayacağı kontrol edilir.
+- **Profil** stil, avantajı sonuca çevirme, geriden kurtarma ve oyun sonlarını içerir. Analiz edilen oyuncunun rengi, tempo ve puan farkına göre sonuçları süzebilirsiniz. Yakın puan aralığı ±100'dür.
+- **Zamanlama** her hamle aralığındaki büyük hataları o aralıktaki ölçülmüş hamlelere böler. Az süre eşiği hamle başında ilk sürenin %10'u ile iki artışın büyüğüdür. Kritik karar, önceki hamlede en az 8 puanlık şans değişimi veya oyuncunun en az 8 puanlık kaybıdır. Sonuç sonrası ölçümler yalnızca aynı tempoda, tahmini veya kayıtlı bitişten itibaren 30 dakika içinde başlayan ardışık karşılaşmaları içerir.
+- **Strateji** tekrarlanan hamleleri ve ölçülmüş sonuçları hazırlık önerilerine dönüştürür. Düşük örneklemli bulguları örnek oyunla doğrulayın. Duygu veya niyet tahmini yapılmaz.
 
-- **🔍 Çoklu Platform Desteği:** Lichess ve Chess.com hesaplarından otomatik PGN çekimi. İsteğe bağlı Lichess Personal Access Token desteği ile IP sınırlamalarına takılmadan sınırsız sorgulama.
-- **🤖 Stockfish 16.1 Analiz Motoru:** Hamle hamle Centipawn Loss (ACPL), CAPS 2.0 doğruluk hesaplaması ve akıllı 1-ply heuristic motor yedeklemesi.
-- **🏆 Efsanevi GM Stil Benzerliği:** 8 boyutlu Öklid özelliği vektörü üzerinden oyuncunun stilini 8 efsane Büyükusta (*Magnus Carlsen, Garry Kasparov, Mikhail Tal, Anatoly Karpov, Bobby Fischer, Tigran Petrosian, Hikaru Nakamura, Paul Morphy*) ile kıyaslama ve **Oyuncu Kimliği (Archetype)** rozeti atama.
-- **🎭 Psikolojik & Manipülasyon Göstergeleri:**
-  - **Greed (Açgözlülük) Index:** Zehirli piyon veya sahte feda tuzaklarına düşme meyli.
-  - **Cascade Blunder Risk:** İlk hatadan sonraki 3 hamlede ikinci dev hatayı yapma riski.
-  - **Post-Loss Tilt & Post-Win Özgüven:** Mağlubiyet ve galibiyet sonrası risk alma katsayıları.
-- **♟️ Açılış Repertuarı & Zayıflık Haritası:** Beyaz ve Siyah taşlarla en çok oynanan ECO açılışları ve oyuncunun en çok zorlandığı 3 zayıf açılış kartı.
-- **⏱️ Hata Zamanlama Dağılımı:** Dev hataların (Blunder) hamle aralıklarına göre analizi (*Açılış: Hamle 1-15, Orta Oyun: 16-30, Oyun Sonu: 31+*) ve kırılma noktası tespiti.
-- **🎯 Exploitation Blueprint:** Rakibin zayıflıklarını lehine çevirmek için adım adım **Yapılacaklar (DOs)** ve **Kaçınılacaklar (DON'Ts)** strateji kartları.
-- **📄 Rapor Dışa Aktarma:** Scouting analiz sonuçlarını tek tıkla **PDF** veya **Markdown** belgesi olarak indirme.
-- **🎨 Oyuncu raporu** — Koyu temada metrik şeridi, sekmeli analiz ve erişilebilir radar tablosu.
+## Kapsam ve yöntem
 
----
+`POST /api/analyze/user` için `max_games` varsayılan 20, aralık 1–100. Açılış havuzu için `opening_games` varsayılan 100, aralık 1–200. İki sayının büyüğü kadar kayıt istenir. `POST /api/analyze/pgn` tüm geçerli oyunları açılış ağacında, varsayılan 30 tanesini motorda kullanır. PGN için `target_username` verilmezse ilk geçerli oyunun beyazı seçilir. Tarihi bilinen arşivler en yeniden başlanarak incelenir. Geçersiz, mükerrer, bitmemiş, farklı varyantlı veya başka oyuncuya ait oyunlar dışarıda tutulur. Çok uzun oyunlarda işlem süresi artar.
 
-## 🛠️ Mimari & Teknoloji Yığını
+- Stockfish derinlik 12 ile başlangıç konumundan son hamleye kadar çalışır. Motor yoksa varsa PGN değerlendirmeleri kullanılır. Veri eksikse ölçülemeyen hamlelerin hata ve doğruluk hesaplarına etkisi olmaz. ACPL sadece iki sayısal değerlendirme arasındaki kayıpların ortalamasıdır. Mat ayrı tutulur.
+- [Lichess doğruluk yöntemi](https://lichess.org/page/accuracy) ve [açık hesaplama referansı](https://github.com/lichess-org/lila/blob/master/modules/analyse/src/main/AccuracyPercent.scala) temel alındı. ±1000 cp sınırı, mat için %0/100, oynaklık ağırlıklı ve harmonik ortalama, ardından oyun başına eşit ağırlık kullanılır. Motor ayarları ve örneklem nedeniyle platform puanlarıyla birebir eşleşme beklenmez. Şans düşüşü için sırasıyla 4, 8 ve 15 yüzde puanı Chess Scout'un isabetsizlik, hata ve büyük hata eşikleridir.
+- Güven etiketi sadece örneklem büyüklüğünü belirtir. 10 gözlem ve 5 oyundan itibaren orta, 40 gözlem ve 20 oyundan itibaren yüksek, daha azında düşük. Sıfır gözlemde oran gösterilmez. Bir hata sonrası üç tam oyuncu hamlesi izlenir. Pencereler çakışmaz. Sonuç ve saat kırılımlarında az veriyle kesin yargı kurulmamalıdır.
+- Avantaj ve dezavantaj için arka arkaya iki kararda en az iki piyonluk fark aranır. Oyun sonu sınıflandırması şahlar ve piyonlar dışında en çok dört taş kaldığında başlar. Aynı oyun birden fazla türe girebilir. Oyun sonu oranları bu konumlara girilen oyunların nihai sonuçlarıdır.
+- Oyun tarzı göstergeleri olay sıklıklarıdır. Şah çevresindeki sekiz kareye veya şaha saldırı, savunmasız hedefin giderilmesi, ileri çıkan kanat piyonu, geri alınabilir vezir değişim fırsatı ve 35 veya daha fazla yanıt bırakma gibi ölçümler kullanılır. Üstünken taş değişimi oranında eşdeğer taşların yasal olarak geri alınabildiği fırsatlar ve gerçekleşen geri alışlar sayılır. Piyonlar bu ölçümün dışındadır. Feda ve savunma göstergeleri yaklaşık ölçümlerdir.
+- Açılış çeşitliliği en az üç kez görülen karar konumlarında örnek sayısıyla ağırlıklandırılan entropinin ikinin kuvveti olarak ifadesidir. Açılış çıkışı son tanınan konumun iki yanındaki en fazla beşer kararı karşılaştırır. Her iki yanda en az üç karar gerekir. En eski %80'de en az beş kez görülen ilk karar konumunda tek başına en sık oynanan hamle kalan %20 üzerinde sınanır.
 
-### Backend
-- **Core:** Python 3.11+, FastAPI, Uvicorn
-- **Chess Engine:** `python-chess`, Stockfish 16.1 AVX2
-- **Analytics Engine:** Custom Feature Extractor, CAPS 2.0 Accuracy Formula, Weighted Euclidean GM Distance
+## Referans verileri
 
-### Frontend
-- **Framework:** Next.js 16 App Router, React 19, TypeScript
-- **Styling:** Tailwind CSS 4, shadcn/ui, Motion ([tasarım sistemi](frontend/DESIGN.md))
-- **Charts:** Recharts (Radar / Spider Chart)
-- **Export Utility:** Client-side Markdown & PDF Print Exporter
+[lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) CC0 açılış kümesindeki A–E tabloları yasal konum anahtarlarına dönüştürüldü. `backend/app/analytics/openings.tsv` 3.865 farklı konum içerir.
 
----
+[Dragjon/chessdatabase](https://github.com/Dragjon/chessdatabase/tree/389bada908a5d33d1f5917bc9ecad60555af0006/chess-games) arşivinden sekiz oyuncunun her biri için 60 beyaz, 60 siyah oyun örneklendi. Depoda yalnızca toplu ölçümler bulunur. `backend` dizininden `python build_references.py PGN_DIZINI` ile soyadıyla adlandırılmış sekiz PGN dosyasından yeniden hesaplanabilir. Sabit örnekleme tohumu 42'dir. En az beş oyunda ölçülebilen en az beş ortak eksen gerekir. Eksenler referansların standart sapmasıyla ölçeklenir (en az 2 puan). Puan, 100'ün bir artı ortalama karekök uzaklığına bölümüdür. Güç derecesi veya olasılık anlamına gelmez. Dönem, süre ve oyun seçimi sonucu etkileyebilir.
 
-## 🚀 Yerel Kurulum & Çalıştırma Rehberi
+## Yerel kurulum
 
-Projeyi kendi bilgisayarınızda çalıştırmak için aşağıdaki adımları takip edebilirsiniz:
+Python 3.11+ ve Node.js 20.9+ gerekir. Stockfish'i sistem yoluna `stockfish` adıyla veya Windows'ta `backend/bin/stockfish.exe` konumuna kurun. `/api/health` çalışan motoru bildirir. İsteğe bağlı Lichess anahtarını paylaşmayın. Platform sorgu sınırları geçerlidir.
 
-### 1. Depoyu Klonlayın
-```bash
-git clone https://github.com/mertsparlak/Chess-Scout.git
-cd Chess-Scout
-```
-
----
-
-### 2. Backend (FastAPI) Çalıştırma
+### 1. Backend (FastAPI) Çalıştırma
 
 #### Gerekli Paketleri Yükleyin:
 ```bash
@@ -74,7 +57,7 @@ python -m uvicorn app.main:app --reload --port 8000
 
 ---
 
-### 3. Frontend (Next.js) Çalıştırma
+### 2. Frontend (Next.js) Çalıştırma
 
 Node.js 20.9 veya üzeri ile yeni bir terminalde çalıştırın.
 
