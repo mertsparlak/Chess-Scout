@@ -5,7 +5,6 @@ import {
   Scene,
   ShaderMaterial,
   WebGLRenderer,
-  MathUtils,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
@@ -60,6 +59,7 @@ const bronze = {
 export async function mountKnight(
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
+  control: HTMLButtonElement,
 ) {
   const file = await fetch("/knight.glb", { signal });
   if (!file.ok) throw new Error("Knight model unavailable");
@@ -92,6 +92,7 @@ export async function mountKnight(
     new PlaneGeometry(8, 8),
     new ShaderMaterial({
       transparent: true,
+      uniforms: { angle: { value: 0 } },
       vertexShader: `
       varying vec2 p;
       void main(){
@@ -100,9 +101,11 @@ export async function mountKnight(
       }`,
       fragmentShader: `
       varying vec2 p;
+      uniform float angle;
       void main(){
         float d=length(p);
-        vec2 pos=fract((p+.51)/2.04);
+        float c=cos(angle), s=sin(angle);
+        vec2 pos=fract((mat2(c,-s,s,c)*p+.51)/2.04);
         float board=abs(step(.5,pos.x)-step(.5,pos.y));
         float a=1.-smoothstep(.85,2.36,length(p*vec2(1.,.8)));
         float shadow=smoothstep(.97,1.39,d);
@@ -114,34 +117,43 @@ export async function mountKnight(
   floor.position.y = -0.005;
   scene.add(floor);
 
-  let frame = 0,
-    last = 0,
-    visible = false;
-  const home = 0.48,
-    turn = 2 * Math.PI;
-  let angle = home,
-    target = home,
-    pointer = -1,
-    start = 0;
-  let entrance: number | undefined;
-  function restingAngle() {
-    return home + Math.round((angle - home) / turn) * turn;
-  }
+  const turn = 2 * Math.PI;
+  const initialAngle = 0.48;
+  let angle = initialAngle;
+  let frame = 0;
+  let last = 0;
+  let visible = false;
+  let pointer = -1;
+  let start = 0;
+  let startAngle = angle;
+  let dragged = false;
+  let paused = false;
+
   function render(now: number) {
     frame = 0;
-    const dt = Math.min((now - last) / 1000, 0.05);
+    const spinning = !paused && pointer === -1;
+    if (spinning && last) {
+      // Limit idle GPU work while keeping a 30-second revolution at any refresh rate.
+      if (now - last < 32) {
+        request();
+        return;
+      }
+      angle = (angle + ((now - last) * turn) / 30_000) % turn;
+    }
     last = now;
-    angle = MathUtils.damp(angle, target, pointer === -1 ? 5 : 18, dt);
-    entrance ??= now;
-    const progress = Math.min((now - entrance) / 1450, 1);
-    model.rotation.y = angle - 0.21 * Math.sin(progress * Math.PI) ** 2;
+    model.rotation.y = angle;
+    floor.material.uniforms.angle.value = angle - initialAngle;
     renderer.render(scene, camera);
     canvas.style.opacity = "1";
-    if (progress < 1 || Math.abs(angle - target) > 0.0005) request();
+    if (spinning) request();
   }
   function request() {
-    if (!frame && !context?.isContextLost() && visible && !document.hidden)
+    if (!visible || document.hidden || context?.isContextLost()) {
+      cancelAnimationFrame(frame);
+      last = frame = 0;
+    } else if (!frame) {
       frame = requestAnimationFrame(render);
+    }
   }
   const resize = new ResizeObserver(() => {
     const size = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2));
@@ -155,6 +167,7 @@ export async function mountKnight(
   });
   observer.observe(canvas);
   document.addEventListener("visibilitychange", request, { signal });
+  control.disabled = false;
   canvas.classList.add("touch-pan-y", "cursor-grab", "active:cursor-grabbing");
   canvas.addEventListener(
     "pointerdown",
@@ -162,6 +175,8 @@ export async function mountKnight(
       if (!e.isPrimary || e.button !== 0) return;
       pointer = e.pointerId;
       start = e.clientX;
+      startAngle = angle;
+      dragged = false;
       canvas.setPointerCapture(pointer);
     },
     { signal },
@@ -169,26 +184,32 @@ export async function mountKnight(
   canvas.addEventListener(
     "pointermove",
     (e) => {
-      if (e.pointerId === pointer) {
-        target += ((e.clientX - start) * 5) / canvas.clientWidth;
-        start = e.clientX;
-      } else if (pointer === -1 && e.pointerType === "mouse") {
-        target = restingAngle() + (e.offsetX / canvas.clientWidth - 0.5) * 1.15;
-      }
+      if (e.pointerId !== pointer) return;
+      const dx = e.clientX - start;
+      if (!dragged && Math.abs(dx) < 4) return;
+      dragged = true;
+      angle = startAngle + (dx * turn) / canvas.clientWidth;
       request();
     },
     { signal },
   );
-  function reset() {
-    pointer = -1;
-    target = restingAngle();
-    request();
-  }
-  canvas.addEventListener("lostpointercapture", reset, { signal });
   canvas.addEventListener(
-    "pointerleave",
+    "lostpointercapture",
     () => {
-      if (pointer === -1) reset();
+      pointer = -1;
+      last = 0;
+      request();
+    },
+    { signal },
+  );
+  control.addEventListener(
+    "click",
+    (e) => {
+      if (dragged && e.detail !== 0) return;
+      paused = !paused;
+      control.title = paused ? "Dönüşü sürdür" : "Dönüşü duraklat";
+      last = 0;
+      request();
     },
     { signal },
   );
@@ -196,6 +217,7 @@ export async function mountKnight(
     "webglcontextlost",
     () => {
       canvas.style.opacity = "0";
+      request();
     },
     { signal },
   );
@@ -204,6 +226,8 @@ export async function mountKnight(
     "abort",
     () => {
       cancelAnimationFrame(frame);
+      control.disabled = true;
+      control.title = "Dönüşü duraklat";
       canvas.classList.remove(
         "touch-pan-y",
         "cursor-grab",

@@ -10,6 +10,6 @@ Oyuncu ararken tek ana eylem analizi başlatmak. Sonuçta önce kimlik ve beş �
 
 ## 3B satranç taşı
 
-Özel modellenmiş at (public/knight.glb) Three.js ile çizilir. Kırmızı köşe renk kanalı girintilerdeki gölgeyi, yeşil kanal pirinç şeritleri kodlar. Işıklar ve zemin knight-scene.ts içinde tanımlanır. Kısa açılış hareketinden sonra taş imlece veya yatay sürüklemeye tepki verir. Bırakıldığında başlangıç açısına döner.
+Özel modellenmiş at (public/knight.glb) Three.js ile çizilir. Kırmızı köşe renk kanalı girintilerdeki gölgeyi, yeşil kanal pirinç şeritleri kodlar. Işıklar ve zemin knight-scene.ts içinde tanımlanır. Taş, kaide ve damalı zemin birlikte 30 saniyede bir tam tur döner. Yatay sürükleme açıyı değiştirir. Bırakıldığında dönüş kaldığı yerden sürer. Tıklama, dokunma veya klavyede Enter ve boşluk tuşları hareketi duraklatır ve sürdürür.
 
-İlk yüklemede, WebGL 2 yokken ve azaltılmış hareket tercihinde aynı modelin sabit görüntüsü (public/knight.webp) kullanılır. Taş sayfa dışında kaldığında veya hareket bittiğinde çizim durur.
+İlk yüklemede, WebGL 2 yokken ve azaltılmış hareket tercihinde aynı modelin sabit görüntüsü (public/knight.webp) kullanılır. Taş ekran dışında kaldığında, sekme gizlendiğinde veya dönüş duraklatıldığında çizim durur.

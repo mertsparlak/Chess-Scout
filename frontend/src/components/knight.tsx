@@ -4,8 +4,10 @@ import { useEffect, useRef } from "react";
 
 export function Knight() {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const control = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const node = canvas.current!;
+    const button = control.current!;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let controller: AbortController;
     function update() {
@@ -15,7 +17,7 @@ export function Knight() {
       controller = new AbortController();
       const { signal } = controller;
       void import("./knight-scene")
-        .then(({ mountKnight }) => mountKnight(node, signal))
+        .then(({ mountKnight }) => mountKnight(node, signal, button))
         .catch(() => {
           if (!signal.aborted) node.style.opacity = "0";
         });
@@ -29,14 +31,17 @@ export function Knight() {
   }, []);
 
   return (
-    <div
-      aria-hidden="true"
-      className="absolute right-0 top-6 w-[29%] max-w-32 md:max-w-none md:static md:w-full aspect-square bg-[url('/knight.webp')] bg-cover"
+    <button
+      ref={control}
+      type="button"
+      disabled
+      title="Dönüşü duraklat"
+      className="absolute right-0 top-6 w-[29%] max-w-32 md:max-w-none md:static md:w-full aspect-square disabled:cursor-default bg-[url('/knight.webp')] bg-cover"
     >
       <canvas
         ref={canvas}
         className="block w-full h-full bg-background opacity-0"
       />
-    </div>
+    </button>
   );
 }
