@@ -1,5 +1,7 @@
 export type Scores = Record<string, number | null>;
-export type Rate = { hits:number;total:number;pct:number|null };
+export type Confidence='none'|'low'|'medium'|'high';
+export const confidence={none:'Veri yok',low:'Düşük',medium:'Orta',high:'Yüksek'};
+export type Rate = { games:number;confidence:Confidence; hits:number;total:number;pct:number|null };
 type Match = {
   name: string;
   title: string;
@@ -7,12 +9,12 @@ type Match = {
   similarity_pct: number;
   gm_scores: Scores;
 };
-export type Opening = { name: string; count: number };
+export type Opening = { name: string; count: number;share:Rate };
 export type Report = {
   target_username: string;
   profile: {
     summary: {
-      total_games: number;
+      total_games: number; sample:Rate; accuracy_confidence:Confidence;
       win_rate_pct: number;
       avg_accuracy_pct: number | null;
       acpl: number | null;
@@ -29,6 +31,7 @@ export type Report = {
       queen_trades_accepted: number;
     };
     blunder_timing: {
+      opening_sample:Rate;midgame_sample:Rate;late_sample:Rate;
       peak_phase: string;
       peak_description: string;
       opening_pct: number|null; opening_moves:number;
@@ -42,7 +45,7 @@ export type Report = {
       white_top: Opening[];
       black_top: Opening[];
       weakest_openings: {
-        eco: string|null; color:string;games_played:number;
+        eco: string|null; color:string;games_played:number;confidence:Confidence;
         name: string;
         win_rate_pct: number;
         acpl: number;
@@ -68,7 +71,7 @@ const format = new Intl.NumberFormat("tr-TR", {
 
 export const number=(v:number|null|undefined)=> v==null?"—":format(v);
 export const percent=(v:number|null|undefined)=>v==null?"—":"%"+number(v);
-export const fraction=(r: Rate)=>r.total ? `${r.hits}/${r.total} · ${percent(r.pct)}`:"Veri yok";
+export const fraction=(r: Rate)=>r.total ? `${r.hits}/${r.total} · ${percent(r.pct)} · ${r.games} oyun · ${confidence[r.confidence]}`:"Veri yok";
 export const behaviors = {
   baseline: "Tüm hamlelerde büyük hata",
   captures:"Taş alırken büyük hata",

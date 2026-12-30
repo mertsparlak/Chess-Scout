@@ -6,7 +6,7 @@ import { Tabs, TabsList, TabsContent, TabsTrigger } from "./ui/tabs";
 import { Button } from "./ui/button";
 import { BlurText, NumberTicker } from "./animations";
 import { Profile } from "./profile";
-import { number, percent, openingName, plain, type Report, type Opening } from "@/lib/report";
+import { number, percent, confidence, fraction, openingName, plain, type Report, type Opening } from "@/lib/report";
 import { exportMarkdownReport, printPDFReport } from "@/utils/exporter";
 
 const tabs = [
@@ -59,7 +59,12 @@ export default function Analysis({ report: r }: { report: Report }) {
           </div>
         ))}
       </dl>
-      <p className="muted mb-5">Değerlendirilen hamle {s.measured}/{s.moves} · ACPL için {s.cp_moves} hamle · Mat içeren {s.mate_moves} hamle · Doğruluk için {s.accuracy_games} oyun</p>
+      <p className="muted mb-5">Değerlendirilen hamle {s.measured}/{s.moves} · ACPL için {s.cp_moves} hamle · Mat içeren {s.mate_moves} hamle · Doğruluk için {s.accuracy_games} oyun · Örneklem güveni {confidence[s.accuracy_confidence]}</p>
+      <details className="muted mb-6 print:hidden"><summary className="py-2">Ölçümler nasıl okunur?</summary>
+      <p>Oranlarda olay sayısı, gözlem sayısı ve farklı oyun sayısı birlikte verilir. Güven düzeyi yalnızca örneklem büyüklüğünü özetler. Orta için 10 gözlem ve 5 oyun, yüksek için 40 gözlem ve 20 oyun gerekir.</p>
+      <p>Az süre, hamle başında başlangıç süresinin %10’u veya iki artıştan büyük olan eşik ve altıdır. Sonuç sonrası ölçümler aynı tempoda en fazla 30 dakika arayla başlayan yeni oyunları kapsar.</p>
+      <p>ACPL yalnızca iki tarafında da sayısal değerlendirme olan hamleleri kapsar. Matlar doğrulukta ve hata sayısında hesaba katılır. Büyük hata kazanma şansında en az 15 yüzde puanlık düşüştür.</p>
+      </details>
       {s.measured < s.moves && <p className="text-primary mb-5">Eksik motor verisi var. Ölçülemeyen hamleler puanlara katılmadı.</p>}
       {gm && r.gm_similarity && <div className="flex flex-wrap items-start justify-between gap-6 pb-7">
         <div className="max-w-xl">
@@ -132,7 +137,7 @@ function Openings({
           items.map((o) => (
             <div className="row" key={o.name}>
               {openingName(o.name)}
-              <span className="num">{o.count}</span>
+              <span className="num">{o.count}/{o.share.total} · {confidence[o.share.confidence]}</span>
             </div>
           ))
         ) : (
@@ -153,7 +158,7 @@ function Openings({
         data.weakest_openings.map((o) => (
           <div className="row flex-wrap" key={o.color+o.eco+o.name}>
             <span>
-              <span className="num text-primary">{o.color==="white"?"Beyaz":"Siyah"} · {o.games_played} oyun · {o.eco}</span>{" "}
+              <span className="num text-primary">{o.color==="white"?"Beyaz":"Siyah"} · {o.games_played} oyun · {confidence[o.confidence]} · {o.eco}</span>{" "}
               {openingName(o.name)}
             </span>
             <span className="muted">
@@ -173,21 +178,21 @@ function Timing({
   show,
 }: Section & { timing: Report["profile"]["blunder_timing"] }) {
   const phases = [
-    ["Açılış · 1–15", t.opening_pct, t.opening_blunders,t.opening_moves],
-    ["Orta oyun · 16–30", t.midgame_pct, t.midgame_blunders,t.midgame_moves],
-    ["Geç aşama · 31+", t.late_pct, t.late_blunders,t.late_moves],
+    ["Açılış · 1–15", t.opening_pct, t.opening_sample],
+    ["Orta oyun · 16–30", t.midgame_pct, t.midgame_sample],
+    ["Geç aşama · 31+", t.late_pct, t.late_sample],
   ] as const;
   return (
     <section className={show ? "section" : "hidden print:block section"}>
       <h3>Hata zamanlaması</h3>
       <p className="font-bold text-primary">{plain(t.peak_phase)}</p>
       <p className="muted mt-1">{t.peak_description}</p>
-      {phases.map(([phase, pct, count, total]) => (
+      {phases.map(([phase, pct, sample]) => (
         <div className="mt-6" key={phase}>
           <div className="flex flex-wrap gap-2 justify-between text-sm">
             {phase}
             <span className="num">
-              {count}/{total} · {percent(pct)}
+              {fraction(sample)}
             </span>
           </div>
           <div className="mt-2 h-1.5 bg-border">

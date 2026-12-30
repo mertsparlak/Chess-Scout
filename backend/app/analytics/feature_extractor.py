@@ -1,7 +1,7 @@
 from collections import Counter, defaultdict
 from datetime import timedelta
 
-from .metrics import avg, blunder, pressure, rate, won
+from .metrics import avg, confidence, events, blunder, pressure, rate, won
 from .stockfish_eval import game_accuracy
 
 
@@ -10,8 +10,8 @@ def timing(records):
     groups = defaultdict(list)
     for m in records:
         n = m["move_number"]
-        groups[0 if n <= 15 else 1 if n <= 30 else 2].append(blunder(m))
-    stats = [rate(groups[i]) for i in range(3)]
+        groups[0 if n <= 15 else 1 if n <= 30 else 2].append((m["game_index"],blunder(m)))
+    stats = [events(groups[i]) for i in range(3)]
     total = sum(s["hits"] for s in stats)
     peak = max(s["hits"] for s in stats)
     leaders = [labels[i] for i, s in enumerate(stats) if s["hits"] == peak]
@@ -22,6 +22,7 @@ def timing(records):
     for key, s in zip(["opening","midgame","late"],stats):
         data[key+"_blunders"] = s["hits"]
         data[key+"_moves"] = s["total"]
+        data[key+"_sample"] = s
         data[key+"_pct"] = s["pct"]
     return data
 
@@ -35,22 +36,22 @@ def behavior(pairs):
                 or g["time_control"] != prev["time_control"] or g.get("base") is None):
             continue
         key = "after_win" if won(prev) else "after_draw" if prev["result"] == "1/2-1/2" else "after_loss"
-        groups[key].extend(blunder(m) for m in row)
+        groups[key].extend((id(g),blunder(m)) for m in row)
     for g, row in pairs:
         next_window = 0
         for i,m in enumerate(row):
-            groups["baseline"].append(blunder(m))
+            groups["baseline"].append((id(g),blunder(m)))
             if m["patterns"].get("is_capture"):
-                groups["captures"].append(blunder(m))
+                groups["captures"].append((id(g),blunder(m)))
             low = pressure(g,m)
             if low is not None:
-                groups["low" if low else "normal"].append(blunder(m))
+                groups["low" if low else "normal"].append((id(g),blunder(m)))
             if i >= next_window and m["quality"] in ("mistake","blunder"):
                 window = row[i+1:i+4]
                 if len(window) == 3 and all(v.get("quality") for v in window):
-                    groups["cascade"].append(any(blunder(v) for v in window))
+                    groups["cascade"].append((id(g),any(blunder(v) for v in window)))
                     next_window = i + 4
-    return {k:rate(groups[k]) for k in ("captures","cascade","after_win","after_loss","baseline","low","normal")}
+    return {k:events(groups[k]) for k in ("captures","cascade","after_win","after_loss","baseline","low","normal")}
 
 
 def repertoire(pairs):
@@ -66,10 +67,10 @@ def repertoire(pairs):
         if early:
             groups[(side, g.get("eco"), name)].append((won(g),avg(m["cpl"] for m in early)))
     lines = [{"eco":eco,"name":name,"color":side,"games_played":len(vals),
-              "acpl":avg(v for _,v in vals),"win_rate_pct":rate(w for w,_ in vals)["pct"]}
+              "confidence":confidence(len(vals),len(vals)), "acpl":avg(v for _,v in vals),"win_rate_pct":rate(w for w,_ in vals)["pct"]}
              for (side,eco,name),vals in groups.items()]
     lines.sort(key=lambda x:-x["acpl"])
-    return {**{side+"_top":[dict(name=name,count=n) for name,n in counts[side].most_common(3)]
+    return {**{side+"_top":[dict(name=name,count=n,share=rate([True]*n+[False]*(sum(counts[side].values())-n))) for name,n in counts[side].most_common(3)]
                for side in counts},"weakest_openings":lines[:3]}
 
 
@@ -79,6 +80,7 @@ class FeatureExtractor:
         pairs = list(zip(games,eval_data,strict=True))
         for g,row in pairs:
             for i,m in enumerate(row):
+                m["game_index"] = id(g)
                 m.setdefault("move_number",i+1)
                 m.setdefault("patterns",{})
         records = [m for row in eval_data for m in row]
@@ -105,7 +107,7 @@ class FeatureExtractor:
                 "accuracy_games":covered, "moves":len(records),"measured":len(measured),
                 "cp_moves":sum(m.get("cpl") is not None for m in measured),
                 "mate_moves":sum(m.get("mate_before") is not None or m.get("mate_after") is not None for m in measured),
-                "sources":dict(sources),
+                "sources":dict(sources), "sample":wins, "accuracy_confidence":confidence(covered,covered),
             },
             "behavior":b,"blunder_timing":t, "tactical_weaknesses":motifs,
             "repertoire":repertoire(pairs),

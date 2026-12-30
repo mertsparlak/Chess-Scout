@@ -8,7 +8,7 @@ export function markdown(data:Report) {
     "",s.total_games+" oyun · Kazanma "+percent(s.win_rate_pct)+" · Doğruluk "+percent(s.avg_accuracy_pct)+" · ACPL "+number(s.acpl),
     "", "Değerlendirilen hamle "+s.measured+"/"+s.moves+" · ACPL için "+s.cp_moves+" · Mat içeren "+s.mate_moves,
     "", "## Hata zamanlaması",t.peak_phase,t.peak_description,
-    ...(["opening","midgame","late"] as const).map((key,i)=>"- "+["1–15","16–30","31+"][i]+" · "+t[`${key}_blunders`]+"/"+t[`${key}_moves`]+" · "+percent(t[`${key}_pct`])),
+    ...(["opening","midgame","late"] as const).map((key,i)=>"- "+["1–15","16–30","31+"][i]+" · "+fraction(t[`${key}_sample`])),
     "", "## Davranış göstergeleri",
     ...Object.entries(behaviors).map(([key,label])=>"- "+label+" · "+fraction(behavior[key])),
     "", "## Açılışlar",

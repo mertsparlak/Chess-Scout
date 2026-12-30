@@ -23,3 +23,14 @@ def test_chronology_and_comparable_games():
     p=F.extract_player_profile(games,"Alex",[[move(1)],[move(1,True)],[move(1)]])
     assert p['behavior']['after_loss']['hits']==1
     assert p['behavior']['after_win']['total']==0
+
+def test_confidence_requires_independent_games():
+    from app.analytics.metrics import rate
+    assert rate([])["confidence"]=="none"
+    assert rate([True]*100, games=1)["confidence"]=="low"
+    assert rate([False]*20, games=10)["confidence"]=="medium"
+    assert rate([False]*50,games=50)["confidence"]=="high"
+    g=PGNParser.parse_pgn_text(pgn())[0]
+    p=F.extract_player_profile([g],"Alex",[[move(i) for i in range(1,51)]])
+    assert p["behavior"]["baseline"]["games"]==1
+    assert p["behavior"]["baseline"]["confidence"]=="low"
