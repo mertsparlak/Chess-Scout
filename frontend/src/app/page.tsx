@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Knight } from "@/components/knight";
 import dynamic from "next/dynamic";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import {
@@ -355,15 +355,7 @@ export default function Home() {
                   )}
                 </form>
               </div>
-              <Image
-                src="/knight.webp"
-                alt=""
-                width={1254}
-                height={1254}
-                sizes="(min-width:1280px) 540px, (min-width:768px) 42vw, 28vw"
-                loading="eager"
-                className="absolute right-0 top-6 w-[29%] max-w-32 md:max-w-none md:static md:w-full mix-blend-screen opacity-90 pointer-events-none"
-              />
+              <Knight />
             </section>
             <ul className="grid gap-6 md:grid-cols-3 border-t py-8 sm:py-10">
               {features.map(([Icon, title, desc]) => (

@@ -79,11 +79,6 @@
     animation: enter 180ms ease-out;
   }
 }
-@media (min-width: 480px) and (max-width: 767px) {
-  main > section > img {
-    max-width: 7.5rem;
-  }
-}
 @media (max-width: 359px) {
   header .wrap {
     width: 96%;
