@@ -20,6 +20,9 @@ export function markdown(data:Report) {
     ...Object.entries(data.profile.outcomes).flatMap(([key,r])=>["### "+label(key),...rows(r)]),
     "", "## Zaman bütçesi",
     ...Object.entries(data.profile.time).flatMap(([key,r])=>["### "+label(key),...rows(r.rates),...Object.entries(r.seconds).map(([k,v])=>"- "+label(k)+" · "+number(v.value)+" sn ("+v.n+")")]),
+    "", "## Oyun tarzı",...rows(data.profile.style),
+    "", "## Oyun sonları",
+    ...Object.entries(data.profile.endgames).flatMap(([key,v])=>["### "+label(key)+" · "+v.games+" oyun · "+percent(v.accuracy),...rows({win:v.win,conversion:v.conversion,comeback:v.comeback})]),
     "", "## Karşı strateji", strategy.summary_statement,"",
     ...[...strategy.exploitation_steps,...strategy.dos,...strategy.donts].map(x=>"- "+x),
   ].join("\n");

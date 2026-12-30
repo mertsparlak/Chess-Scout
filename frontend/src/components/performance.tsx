@@ -29,3 +29,16 @@ export function Clocks({profile:p}:{profile:Report["profile"]}){
    </div>)}</div>
  </section>
 }
+export function Style({profile:p}:{profile:Report["profile"]}){
+ return <>
+ <section className="section"><h3>Oyun tarzı</h3>
+ <RatesList rates={p.style}/>
+ <p className="muted mt-4">Feda adayı, motorun en fazla 4 puanlık şans kaybı gördüğü ve hemen geri alınmayan materyal kaybıdır. Çok seçenekli konumda rakibin en az 35 yasal hamlesi vardır.</p>
+ </section>
+ <section className="section"><h3>Oyun sonları</h3>
+ <p className="muted">Şah ve piyonlar dışında en fazla dört taş kaldığında başlar. Bir oyun birden çok sınıfa girebilir.</p>
+ {Object.entries(p.endgames).map(([key,v])=><div key={key} className="border-b py-4">
+ <h4 className="font-semibold">{label(key)} · {v.games} oyun</h4>
+ {v.games>0&&<><p className="muted">Doğruluk {v.accuracy==null?"—":"%"+number(v.accuracy)}</p><RatesList rates={{win:v.win,conversion:v.conversion,comeback:v.comeback}}/></>}
+ </div>)}</section></>
+}

@@ -13,6 +13,7 @@ from app.analytics.tactical_detector import TacticalDetector
 from app.analytics.openings import identify, opening_tree, repertoire_diversity
 from app.analytics.metrics import speed
 from app.analytics.positions import critical_positions
+from app.analytics.style import tendencies, engine_style, endgames
 from app.analytics.performance import performance, time_data
 
 app = FastAPI(
@@ -115,6 +116,8 @@ def _process_pgn_analysis(pgn_text: str, target_username: Optional[str] = None, 
     profile["critical"] = critical_positions(pairs)
     profile["outcomes"] = performance(pairs)
     profile["time"] = time_data(pairs)
+    profile["style"] = {**tendencies(games),**engine_style(pairs)}
+    profile["endgames"] = endgames(pairs)
     profile["tree"] = tree
     profile["diversity"] = repertoire_diversity(tree)
     strategy = CounterStrategyGenerator.generate_strategy(profile)

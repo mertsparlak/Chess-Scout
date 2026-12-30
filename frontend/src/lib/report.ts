@@ -17,6 +17,7 @@ export const labels:Record<string,string>={
   conversion:"Avantajdan galibiyet",throw:"Avantajdan mağlubiyet",comeback:"Geriden beraberlik veya galibiyet",equal:"Dengede galibiyet",missed:"Kazanç fırsatını kaçırma",
   low:"Az sürede büyük hata", normal:"Normal sürede büyük hata",lead:"Saatte önde",fast:"En çok 1 saniyede büyük hata",slow:"Uzun düşünme sonrası büyük hata",flag:"Süreden mağlubiyet",
   clock10:"10. hamlede kalan",clock20:"20. hamlede kalan",error_time:"Hatalı kararda harcanan",
+  attack:"Şah çevresine saldırı",capture:"Taş alma",check:"Şah çekme",storm:"Şah kanadında piyon ilerletme",sacrifice:"Telafili feda adayı",simplify:"Üstünken taş değişimi",short:"Kısa rok",long:"Uzun rok",uncastled:"Roksuz oyun",development:"İlk 10 hamlede gelişim",queens:"Vezir değişimine girme",defense:"Savunmasız hedefleri giderme",complex:"Çok seçenekli konum bırakma",passed:"Geçer piyon oluşturma",rook:"Kale",pawn:"Piyon",minor:"Hafif taş",queen:"Vezir",mixed:"Karışık",win:"Galibiyet",
   all:"Tümü",bullet:"Bullet",blitz:"Blitz",rapid:"Rapid",classical:"Klasik",unknown:"Diğer",white:"Beyaz",black:"Siyah",higher:"Daha güçlü rakip",lower:"Daha düşük puanlı rakip",peer:"Yakın puan"
 };
 export function label(key:string){return labels[key.split(":").at(-1)!]??key}
@@ -24,6 +25,7 @@ export type Rates=Record<string,Rate>;
 export type Report = {
   target_username: string;
   profile: {
+    style:Rates;endgames:Record<string,{games:number;accuracy:number|null;win:Rate;conversion:Rate;comeback:Rate}>;
     outcomes:Record<string,Rates>;
     time:Record<string,{games:number; rates:Rates;seconds:Record<string,{value:number|null;n:number}>}>;
     critical:{examples:Example[];motifs:Record<string,Rate>;missed_mate:Rate};
