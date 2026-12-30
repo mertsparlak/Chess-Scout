@@ -69,7 +69,7 @@ export type Report = {
       }[];
     };
   };
-  gm_similarity: null | {
+  gm_similarity: null | {source:string;axes:string[];
     archetype: { badge: string; tagline: string };
     primary_match: Match;
     top_matches: Match[];

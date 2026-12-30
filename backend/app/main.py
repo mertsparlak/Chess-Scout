@@ -13,6 +13,7 @@ from app.analytics.tactical_detector import TacticalDetector
 from app.analytics.openings import identify, opening_tree, repertoire_diversity
 from app.analytics.metrics import speed
 from app.analytics.positions import critical_positions
+from app.analytics.gm_similarity import GMSimilarityEngine
 from app.analytics.style import tendencies, engine_style, endgames
 from app.analytics.performance import performance, time_data
 
@@ -121,7 +122,7 @@ def _process_pgn_analysis(pgn_text: str, target_username: Optional[str] = None, 
     profile["tree"] = tree
     profile["diversity"] = repertoire_diversity(tree)
     strategy = CounterStrategyGenerator.generate_strategy(profile)
-    gm_similarity = None
+    gm_similarity = GMSimilarityEngine.compute_similarity(profile["style"])
 
     return {
         "target_username": target_username,

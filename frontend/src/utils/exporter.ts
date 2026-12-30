@@ -8,6 +8,8 @@ export function markdown(data:Report) {
     "# Chess Scout · "+data.target_username,
     "",s.total_games+" oyun · Kazanma "+percent(s.win_rate_pct)+" · Doğruluk "+percent(s.avg_accuracy_pct)+" · ACPL "+number(s.acpl),
     "", "Değerlendirilen hamle "+s.measured+"/"+s.moves+" · ACPL için "+s.cp_moves+" · Mat içeren "+s.mate_moves,
+    "","## Deneysel stil puanları",
+    ...(data.gm_similarity?.top_matches.map(m=>"- "+m.name+" · "+number(m.similarity_pct)+"/100 · "+m.title)??["Örneklem yetersiz."]),
     "", "## Hata zamanlaması",t.peak_phase,t.peak_description,
     ...(["opening","midgame","late"] as const).map((key,i)=>"- "+["1–15","16–30","31+"][i]+" · "+fraction(t[`${key}_sample`])),
     "", "## Davranış göstergeleri",

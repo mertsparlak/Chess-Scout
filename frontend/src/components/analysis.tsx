@@ -70,6 +70,7 @@ export default function Analysis({ report: r }: { report: Report }) {
       <p>ACPL yalnızca iki tarafında da sayısal değerlendirme olan hamleleri kapsar. Matlar doğrulukta ve hata sayısında hesaba katılır. Büyük hata kazanma şansında en az 15 yüzde puanlık düşüştür.</p>
       </details>
       {s.measured < s.moves && <p className="text-primary mb-5">Eksik motor verisi var. Ölçülemeyen hamleler puanlara katılmadı.</p>}
+      {!gm && <p className="muted mb-6">Stil karşılaştırması için beş ortak ölçümün her birinde en az beş oyun gerekir.</p>}
       {gm && r.gm_similarity && <div className="flex flex-wrap items-start justify-between gap-6 pb-7">
         <div className="max-w-xl">
           <p className="label">Oyuncu kimliği</p>
@@ -83,7 +84,7 @@ export default function Analysis({ report: r }: { report: Report }) {
           <div className="mt-2 text-2xl font-semibold">
             {gm.name}{" "}
             <span className="num text-primary">
-              %<NumberTicker value={gm.similarity_pct} />
+              <NumberTicker value={gm.similarity_pct} />/100
             </span>
           </div>
           <p className="muted mt-2">{gm.title}</p>

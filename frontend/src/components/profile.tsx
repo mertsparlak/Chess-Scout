@@ -7,19 +7,9 @@ import {
   PolarRadiusAxis,
   ResponsiveContainer,
 } from "recharts";
-import { number, behaviors, fraction, type Report } from "@/lib/report";
+import { label,number, behaviors, fraction, type Report } from "@/lib/report";
 import { cn } from "@/lib/utils";
 
-const dimensions = [
-  ["Aggression", "Agresiflik"],
-  ["TacticalSkill", "Taktik"],
-  ["PositionalSkill", "Konum"],
-  ["TimePressureResistance", "Süre"],
-  ["TreeDiversityIndex", "Açılış çeşitliliği"],
-  ["TiltIndex", "Tilt"],
-  ["GreedIndex", "Materyal"],
-  ["CascadeBlunderRisk", "Çöküş"],
-];
 
 export function Profile({
   report: r,
@@ -30,11 +20,11 @@ export function Profile({
 }) {
   const [overlay, setOverlay] = useState(true);
   const [table, setTable] = useState(false);
-  const { scores, tactical_weaknesses: t } = r.profile;
+  const { tactical_weaknesses: t } = r.profile;
   const gm=r.gm_similarity?.primary_match;
-  const data = dimensions.map(([key, label]) => ({
-    label,
-    player: scores[key],
+  const data = (r.gm_similarity?.axes??[]).map((key) => ({
+    label:label(key),
+    player:r.profile.style[key].pct,
     master: gm?.gm_scores[key] ?? null,
   }));
   const section = cn("section", !show && "hidden print:block");
@@ -112,7 +102,7 @@ export function Profile({
           )}
         >
           <caption className="muted text-left pb-2">
-            100 üzerinden puanlar. Çizgi, verinin bulunmadığını gösterir.
+            Karar veya oyun başına yüzdeler.
           </caption>
           <thead>
             <tr>
@@ -134,15 +124,16 @@ export function Profile({
       </section>
       <section className={section}>
         <h3>Büyükusta benzerliği</h3>
+        <p className="muted">Her oyuncudan 60 beyaz ve 60 siyah oyun. Dönem ve süre farkları sonucu etkileyebilir. <a className="underline" href={r.gm_similarity.source} target="_blank" rel="noreferrer">Veri kaynağı</a></p>
         {r.gm_similarity.top_matches.map((m) => (
           <div className="border-b py-3 last:border-0" key={m.name}>
             <div className="flex justify-between gap-3 font-bold">
               {m.name}
               <span className="text-primary num">
-                %{number(m.similarity_pct)}
+                {number(m.similarity_pct)}/100
               </span>
             </div>
-            <p className="muted mt-1">{m.description}</p>
+            <p className="muted mt-1">{m.title} · {m.description}</p>
           </div>
         ))}
       </section>

@@ -64,22 +64,18 @@ def test_feature_extractor_and_counter_strategy():
     assert len(strategy["exploitation_steps"]) > 0
 
 def test_gm_similarity_engine():
-    mock_scores = {
-        "Aggression": 90,
-        "TacticalSkill": 95,
-        "PositionalSkill": 80,
-        "RiskTaking": 85,
-        "TimePressureResistance": 80,
-        "TreeDiversityIndex": 75,
-        "GreedIndex": 45,
-        "EndgameSkill": 85
-    }
-    result = GMSimilarityEngine.compute_similarity(mock_scores)
-    assert "top_matches" in result
-    assert len(result["top_matches"]) == 4
-    assert "archetype" in result
-    assert result["top_matches"][0]["similarity_pct"] > 70.0
-    assert result["top_matches"][0]["id"] in ["kasparov", "tal", "morphy", "nakamura"]
+    from app.analytics.gm_similarity import REFERENCES, AXES
+    assert len(REFERENCES) == 8
+    assert GMSimilarityEngine.compute_similarity({}) is None
+    for key,player in REFERENCES.items():
+        assert player["games"] == 120
+        result = GMSimilarityEngine.compute_similarity(player["metrics"])
+        assert len(result["top_matches"]) == 4
+        assert result["primary_match"]["id"] == key
+        assert result["primary_match"]["similarity_pct"] == 100
+        assert set(result["primary_match"]["gm_scores"]) == set(AXES)
+        assert "archetype" in result
+
 
 def test_opening_vulnerabilities_and_blunder_timing():
     games = PGNParser.parse_pgn_text(SAMPLE_PGN, target_username="PlayerA")

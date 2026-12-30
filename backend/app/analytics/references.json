@@ -1,0 +1,757 @@
+{
+  "source": "https://github.com/Dragjon/chessdatabase/tree/389bada908a5d33d1f5917bc9ecad60555af0006/chess-games",
+  "players": {
+    "carlsen": {
+      "name": "Magnus Carlsen",
+      "games": 120,
+      "years": [
+        "2001",
+        "2023"
+      ],
+      "metrics": {
+        "short": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 104,
+          "total": 120,
+          "pct": 86.7
+        },
+        "long": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 8,
+          "total": 120,
+          "pct": 6.7
+        },
+        "uncastled": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 8,
+          "total": 120,
+          "pct": 6.7
+        },
+        "development": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 371,
+          "total": 1200,
+          "pct": 30.9
+        },
+        "attack": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 1176,
+          "total": 5133,
+          "pct": 22.9
+        },
+        "check": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 271,
+          "total": 5133,
+          "pct": 5.3
+        },
+        "capture": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 1099,
+          "total": 5133,
+          "pct": 21.4
+        },
+        "storm": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 101,
+          "total": 1368,
+          "pct": 7.4
+        },
+        "queens": {
+          "confidence": "high",
+          "games": 50,
+          "hits": 31,
+          "total": 72,
+          "pct": 43.1
+        },
+        "defense": {
+          "confidence": "high",
+          "games": 119,
+          "hits": 538,
+          "total": 1159,
+          "pct": 46.4
+        },
+        "complex": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 1144,
+          "total": 2801,
+          "pct": 40.8
+        },
+        "passed": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 124,
+          "total": 2155,
+          "pct": 5.8
+        }
+      }
+    },
+    "kasparov": {
+      "name": "Garry Kasparov",
+      "games": 120,
+      "years": [
+        "1978",
+        "2016"
+      ],
+      "metrics": {
+        "short": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 104,
+          "total": 120,
+          "pct": 86.7
+        },
+        "long": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 6,
+          "total": 120,
+          "pct": 5.0
+        },
+        "uncastled": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 10,
+          "total": 120,
+          "pct": 8.3
+        },
+        "development": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 364,
+          "total": 1200,
+          "pct": 30.3
+        },
+        "attack": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 1095,
+          "total": 4705,
+          "pct": 23.3
+        },
+        "check": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 249,
+          "total": 4705,
+          "pct": 5.3
+        },
+        "capture": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 994,
+          "total": 4705,
+          "pct": 21.1
+        },
+        "storm": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 146,
+          "total": 1282,
+          "pct": 11.4
+        },
+        "queens": {
+          "confidence": "high",
+          "games": 55,
+          "hits": 30,
+          "total": 81,
+          "pct": 37.0
+        },
+        "defense": {
+          "confidence": "high",
+          "games": 119,
+          "hits": 536,
+          "total": 1116,
+          "pct": 48.0
+        },
+        "complex": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 1063,
+          "total": 2707,
+          "pct": 39.3
+        },
+        "passed": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 103,
+          "total": 1987,
+          "pct": 5.2
+        }
+      }
+    },
+    "karpov": {
+      "name": "Anatoly Karpov",
+      "games": 120,
+      "years": [
+        "1963",
+        "2021"
+      ],
+      "metrics": {
+        "short": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 96,
+          "total": 120,
+          "pct": 80.0
+        },
+        "long": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 9,
+          "total": 120,
+          "pct": 7.5
+        },
+        "uncastled": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 15,
+          "total": 120,
+          "pct": 12.5
+        },
+        "development": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 386,
+          "total": 1200,
+          "pct": 32.2
+        },
+        "attack": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 1026,
+          "total": 5167,
+          "pct": 19.9
+        },
+        "check": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 226,
+          "total": 5167,
+          "pct": 4.4
+        },
+        "capture": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 1033,
+          "total": 5167,
+          "pct": 20.0
+        },
+        "storm": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 117,
+          "total": 1352,
+          "pct": 8.7
+        },
+        "queens": {
+          "confidence": "high",
+          "games": 55,
+          "hits": 35,
+          "total": 98,
+          "pct": 35.7
+        },
+        "defense": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 532,
+          "total": 1006,
+          "pct": 52.9
+        },
+        "complex": {
+          "confidence": "high",
+          "games": 118,
+          "hits": 1198,
+          "total": 2808,
+          "pct": 42.7
+        },
+        "passed": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 99,
+          "total": 2085,
+          "pct": 4.7
+        }
+      }
+    },
+    "fischer": {
+      "name": "Bobby Fischer",
+      "games": 120,
+      "years": [
+        "1956",
+        "1992"
+      ],
+      "metrics": {
+        "short": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 97,
+          "total": 120,
+          "pct": 80.8
+        },
+        "long": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 16,
+          "total": 120,
+          "pct": 13.3
+        },
+        "uncastled": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 7,
+          "total": 120,
+          "pct": 5.8
+        },
+        "development": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 354,
+          "total": 1200,
+          "pct": 29.5
+        },
+        "attack": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 1124,
+          "total": 5009,
+          "pct": 22.4
+        },
+        "check": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 263,
+          "total": 5009,
+          "pct": 5.3
+        },
+        "capture": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 1079,
+          "total": 5009,
+          "pct": 21.5
+        },
+        "storm": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 142,
+          "total": 1320,
+          "pct": 10.8
+        },
+        "queens": {
+          "confidence": "high",
+          "games": 51,
+          "hits": 29,
+          "total": 76,
+          "pct": 38.2
+        },
+        "defense": {
+          "confidence": "high",
+          "games": 116,
+          "hits": 540,
+          "total": 1125,
+          "pct": 48.0
+        },
+        "complex": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 1165,
+          "total": 2742,
+          "pct": 42.5
+        },
+        "passed": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 119,
+          "total": 2108,
+          "pct": 5.6
+        }
+      }
+    },
+    "petrosian": {
+      "name": "Tigran Petrosian",
+      "games": 120,
+      "years": [
+        "1945",
+        "1983"
+      ],
+      "metrics": {
+        "short": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 96,
+          "total": 120,
+          "pct": 80.0
+        },
+        "long": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 7,
+          "total": 120,
+          "pct": 5.8
+        },
+        "uncastled": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 17,
+          "total": 120,
+          "pct": 14.2
+        },
+        "development": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 375,
+          "total": 1200,
+          "pct": 31.2
+        },
+        "attack": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 773,
+          "total": 4414,
+          "pct": 17.5
+        },
+        "check": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 157,
+          "total": 4414,
+          "pct": 3.6
+        },
+        "capture": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 851,
+          "total": 4414,
+          "pct": 19.3
+        },
+        "storm": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 112,
+          "total": 1227,
+          "pct": 9.1
+        },
+        "queens": {
+          "confidence": "high",
+          "games": 41,
+          "hits": 19,
+          "total": 61,
+          "pct": 31.1
+        },
+        "defense": {
+          "confidence": "high",
+          "games": 113,
+          "hits": 384,
+          "total": 718,
+          "pct": 53.5
+        },
+        "complex": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 1283,
+          "total": 2647,
+          "pct": 48.5
+        },
+        "passed": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 97,
+          "total": 1794,
+          "pct": 5.4
+        }
+      }
+    },
+    "nakamura": {
+      "name": "Hikaru Nakamura",
+      "games": 120,
+      "years": [
+        "1997",
+        "2023"
+      ],
+      "metrics": {
+        "short": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 91,
+          "total": 120,
+          "pct": 75.8
+        },
+        "long": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 15,
+          "total": 120,
+          "pct": 12.5
+        },
+        "uncastled": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 14,
+          "total": 120,
+          "pct": 11.7
+        },
+        "development": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 370,
+          "total": 1200,
+          "pct": 30.8
+        },
+        "attack": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 1200,
+          "total": 5375,
+          "pct": 22.3
+        },
+        "check": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 242,
+          "total": 5375,
+          "pct": 4.5
+        },
+        "capture": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 1099,
+          "total": 5375,
+          "pct": 20.4
+        },
+        "storm": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 138,
+          "total": 1391,
+          "pct": 9.9
+        },
+        "queens": {
+          "confidence": "high",
+          "games": 60,
+          "hits": 31,
+          "total": 88,
+          "pct": 35.2
+        },
+        "defense": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 553,
+          "total": 1112,
+          "pct": 49.7
+        },
+        "complex": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 1459,
+          "total": 2890,
+          "pct": 50.5
+        },
+        "passed": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 113,
+          "total": 2171,
+          "pct": 5.2
+        }
+      }
+    },
+    "morphy": {
+      "name": "Paul Morphy",
+      "games": 120,
+      "years": [
+        "1848",
+        "1864"
+      ],
+      "metrics": {
+        "short": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 93,
+          "total": 120,
+          "pct": 77.5
+        },
+        "long": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 6,
+          "total": 120,
+          "pct": 5.0
+        },
+        "uncastled": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 21,
+          "total": 120,
+          "pct": 17.5
+        },
+        "development": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 370,
+          "total": 1200,
+          "pct": 30.8
+        },
+        "attack": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 1210,
+          "total": 4112,
+          "pct": 29.4
+        },
+        "check": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 338,
+          "total": 4112,
+          "pct": 8.2
+        },
+        "capture": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 996,
+          "total": 4112,
+          "pct": 24.2
+        },
+        "storm": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 185,
+          "total": 1099,
+          "pct": 16.8
+        },
+        "queens": {
+          "confidence": "high",
+          "games": 58,
+          "hits": 25,
+          "total": 102,
+          "pct": 24.5
+        },
+        "defense": {
+          "confidence": "high",
+          "games": 119,
+          "hits": 518,
+          "total": 1141,
+          "pct": 45.4
+        },
+        "complex": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 850,
+          "total": 2284,
+          "pct": 37.2
+        },
+        "passed": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 116,
+          "total": 1833,
+          "pct": 6.3
+        }
+      }
+    },
+    "tal": {
+      "name": "Mikhail Tal",
+      "games": 120,
+      "years": [
+        "1952",
+        "1992"
+      ],
+      "metrics": {
+        "short": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 103,
+          "total": 120,
+          "pct": 85.8
+        },
+        "long": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 6,
+          "total": 120,
+          "pct": 5.0
+        },
+        "uncastled": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 11,
+          "total": 120,
+          "pct": 9.2
+        },
+        "development": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 372,
+          "total": 1200,
+          "pct": 31.0
+        },
+        "attack": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 1030,
+          "total": 4317,
+          "pct": 23.9
+        },
+        "check": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 259,
+          "total": 4317,
+          "pct": 6.0
+        },
+        "capture": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 900,
+          "total": 4317,
+          "pct": 20.8
+        },
+        "storm": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 110,
+          "total": 1111,
+          "pct": 9.9
+        },
+        "queens": {
+          "confidence": "high",
+          "games": 49,
+          "hits": 19,
+          "total": 74,
+          "pct": 25.7
+        },
+        "defense": {
+          "confidence": "high",
+          "games": 116,
+          "hits": 509,
+          "total": 1063,
+          "pct": 47.9
+        },
+        "complex": {
+          "confidence": "high",
+          "games": 119,
+          "hits": 1024,
+          "total": 2353,
+          "pct": 43.5
+        },
+        "passed": {
+          "confidence": "high",
+          "games": 120,
+          "hits": 84,
+          "total": 1763,
+          "pct": 4.8
+        }
+      }
+    }
+  }
+}
