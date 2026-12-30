@@ -23,7 +23,6 @@ import { exportMarkdownReport, printPDFReport } from "@/utils/exporter";
 
 const tabs = [
   ["all", "Genel bakış"],
-  ["profile", "Profil"],
   ["critical", "Konumlar"],
   ["opening", "Açılışlar"],
   ["timing", "Zamanlama"],
@@ -154,12 +153,12 @@ export default function Analysis({ report: r }: { report: Report }) {
           <TabsContent key={id} value={id} className="mt-5">
             <div
               className={
-                id === "all" || id === "profile"
+                id === "all"
                   ? "grid gap-x-12 gap-y-9 lg:grid-cols-2 print:block print:space-y-7"
                   : "print:space-y-7"
               }
             >
-              <Profile report={r} show={id === "all" || id === "profile"} />
+              <Profile report={r} show={id === "all"} />
               <div className={id === "critical" ? "" : "hidden print:block"}>
                 <Positions profile={r.profile} />
               </div>
@@ -173,11 +172,7 @@ export default function Analysis({ report: r }: { report: Report }) {
                 timing={blunder_timing}
                 show={id === "all" || id === "timing"}
               />
-              <div
-                className={
-                  id === "all" || id === "profile" ? "" : "hidden print:block"
-                }
-              >
+              <div className={id === "all" ? "" : "hidden print:block"}>
                 <Results profile={r.profile} />
               </div>
               <div
@@ -189,13 +184,7 @@ export default function Analysis({ report: r }: { report: Report }) {
               >
                 <Clocks profile={r.profile} />
               </div>
-              <div
-                className={
-                  id === "all" || id === "profile"
-                    ? "contents"
-                    : "hidden print:block"
-                }
-              >
+              <div className={id === "all" ? "contents" : "hidden print:block"}>
                 <Style profile={r.profile} />
               </div>
               <Strategy

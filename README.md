@@ -12,7 +12,7 @@
 
 - **Açılışlar** bölümünde rakibin rengini seçin. Taşın bulunduğu kareye, ardından hedef kareye basın veya listedeki hamleyi seçin. İlk 12 tam hamledeki mevcut devamlar, sıklıkları ve örnek oyunlar gösterilir. Aynı konum bir oyunda ilk karşılaşıldığında sayılır. Rok hakları, sıra ve geçerli geçerken alma hakkı korunur.
 - **Konumlar** bölümünde oynanan hamle, motorun alternatifi, oyundaki yanıt ve motorun devamı ayrı gösterilir. Motifler motorun ilk yanıtındaki geometrik adaylardır. Açmaz ve çatal aynı anda görülebilir. Mat önceliklidir. Savunma fırsatında, şah çekilmemişken sıra geçirilse rakibin tek hamlede matı olup olmayacağı kontrol edilir.
-- **Profil** stil, avantajı sonuca çevirme, geriden kurtarma ve oyun sonlarını içerir. Analiz edilen oyuncunun rengi, tempo ve puan farkına göre sonuçları süzebilirsiniz. Yakın puan aralığı ±100'dür.
+- **Genel bakış** bölümünde oyun tarzını, avantajı sonuca çevirme ve geriden kurtarma oranlarını, oyun sonlarını inceleyebilirsiniz. Analiz edilen oyuncunun rengi, tempo ve puan farkına göre sonuçları süzebilirsiniz. Yakın puan aralığı ±100'dür.
 - **Zamanlama** her hamle aralığındaki büyük hataları o aralıktaki ölçülmüş hamlelere böler. Az süre eşiği hamle başında ilk sürenin %10'u ile iki artışın büyüğüdür. Kritik karar, önceki hamlede en az 8 puanlık şans değişimi veya oyuncunun en az 8 puanlık kaybıdır. Sonuç sonrası ölçümler yalnızca aynı tempoda, tahmini veya kayıtlı bitişten itibaren 30 dakika içinde başlayan ardışık karşılaşmaları içerir.
 - **Strateji** tekrarlanan hamleleri ve ölçülmüş sonuçları hazırlık önerilerine dönüştürür. Düşük örneklemli bulguları örnek oyunla doğrulayın. Duygu veya niyet tahmini yapılmaz.
 
