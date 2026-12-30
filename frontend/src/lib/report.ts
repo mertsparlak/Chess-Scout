@@ -11,9 +11,12 @@ type Match = {
 };
 export type Opening = { name: string; count: number;share:Rate };
 export type Edge={san:string;uci:string;fen:string;sample:Rate;next:string|null;url:string|null;name:string|null;last:string|null;wins:number};
+export const motifs:Record<string,string>={fork:"Çatal",pin:"Açmaz",skewer:"Şiş",discovered:"Açarak saldırı",loose:"Savunmasız taş",overload:"Aşırı yüklü savunma",zwischenzug:"Ara hamle",mate_threat:"Zorunlu mat",mate_one:"Tek hamlede mat",h_file:"h2/h7 matı",back_rank:"Arka sıra matı",missed_mate:"Kaçırılan mat"};
+export type Example={number:number;id:number;color:string;date:string|null;url:string|null;fen:string;after:string;san:string;uci:string;best:string|null;best_uci:string|null;reply:string|null;played:string|null;line:string;loss:number;chance_before:number;chance_after:number;tags:string[];games:number;visits:number;confidence:Confidence};
 export type Report = {
   target_username: string;
   profile: {
+    critical:{examples:Example[];motifs:Record<string,Rate>;missed_mate:Rate};
     tree:Record<"white"|"black",Record<string,Edge[]>>;diversity:number|null;
     summary: {
       archive_count:number;total_games: number; sample:Rate; accuracy_confidence:Confidence;

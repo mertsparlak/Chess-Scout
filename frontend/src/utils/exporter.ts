@@ -1,4 +1,4 @@
-import { behaviors, fraction, number, percent, type Report } from "@/lib/report";
+import { motifs,behaviors, fraction, number, percent, type Report } from "@/lib/report";
 
 export function markdown(data:Report) {
   const {summary:s, repertoire, blunder_timing:t, behavior}=data.profile;
@@ -13,6 +13,8 @@ export function markdown(data:Report) {
     ...Object.entries(behaviors).map(([key,label])=>"- "+label+" · "+fraction(behavior[key])),
     "", "## Açılışlar",
     ...repertoire.weakest_openings.map(o=>"- "+(o.color==="white"?"Beyaz":"Siyah")+" · "+(o.eco??"")+" "+o.name+" · "+o.games_played+" oyun · ACPL "+number(o.acpl)),
+    "", "## Kritik konumlar",
+    ...data.profile.critical.examples.map(e=>"- "+[e.date,e.number+". "+e.san,e.tags.map(k=>motifs[k]).join(", "),"Öneri "+(e.best??"—"),"Oynanan yanıt "+(e.played??"—"),"Devam "+e.line, e.url,e.fen].filter(Boolean).join(" · ")),
     "", "## Karşı strateji", strategy.summary_statement,"",
     ...[...strategy.exploitation_steps,...strategy.dos,...strategy.donts].map(x=>"- "+x),
   ].join("\n");

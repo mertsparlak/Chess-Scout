@@ -5,6 +5,7 @@ import { Check, X, Download, Printer } from "lucide-react";
 import { Tabs, TabsList, TabsContent, TabsTrigger } from "./ui/tabs";
 import { Button } from "./ui/button";
 import { BlurText, NumberTicker } from "./animations";
+import { Positions } from "./positions";
 import { OpeningExplorer } from "./board";
 import { Profile } from "./profile";
 import { number, percent, confidence, fraction, openingName, plain, type Report, type Opening } from "@/lib/report";
@@ -13,6 +14,7 @@ import { exportMarkdownReport, printPDFReport } from "@/utils/exporter";
 const tabs = [
   ["all", "Genel bakış"],
   ["profile", "Profil"],
+  ["critical","Konumlar"],
   ["opening", "Açılışlar"],
   ["timing", "Zamanlama"],
   ["strategy", "Strateji"],
@@ -104,6 +106,7 @@ export default function Analysis({ report: r }: { report: Report }) {
               }
             >
               <Profile report={r} show={id === "all" || id === "profile"} />
+              <div className={id==="critical"?"":"hidden print:block"}><Positions profile={r.profile}/></div>
               {id==="opening" && <OpeningExplorer profile={r.profile}/>}
               <Openings
                 data={repertoire}
