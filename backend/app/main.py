@@ -10,7 +10,8 @@ from app.analytics.stockfish_eval import StockfishEvaluator
 from app.analytics.feature_extractor import FeatureExtractor
 from app.analytics.counter_strategy import CounterStrategyGenerator
 from app.analytics.tactical_detector import TacticalDetector
-from app.analytics.gm_similarity import GMSimilarityEngine
+from app.analytics.openings import identify, opening_tree, repertoire_diversity
+from app.analytics.metrics import speed
 
 app = FastAPI(
     title="ChessMind Intelligence Platform API",
@@ -30,6 +31,7 @@ class AnalyzeUserRequest(BaseModel):
     username: str
     platform: str = "lichess"
     max_games: int = Field(20, ge=1, le=100)
+    opening_games: int = Field(100, ge=1, le=200)
     lichess_token: Optional[str] = None
 
 class AnalyzePGNRequest(BaseModel):
@@ -51,7 +53,7 @@ def health_check():
 def analyze_user(req: AnalyzeUserRequest):
     username = req.username.strip()
     platform = req.platform.lower().strip()
-    max_games = min(req.max_games, 100)
+    max_games = max(req.max_games, req.opening_games)
 
     try:
         if platform == "lichess":
@@ -71,7 +73,7 @@ def analyze_user(req: AnalyzeUserRequest):
     if not pgn_text:
         raise HTTPException(status_code=404, detail=f"'{username}' kullanıcısı için {platform} üzerinde incelenecek oyun bulunamadı.")
 
-    return _process_pgn_analysis(pgn_text, target_username=username)
+    return _process_pgn_analysis(pgn_text, target_username=username, limit=req.max_games)
 
 @app.post("/api/analyze/pgn")
 def analyze_pgn(req: AnalyzePGNRequest):
@@ -79,7 +81,7 @@ def analyze_pgn(req: AnalyzePGNRequest):
         raise HTTPException(status_code=400, detail="PGN metni boş olamaz.")
     return _process_pgn_analysis(req.pgn_text, target_username=req.target_username)
 
-def _process_pgn_analysis(pgn_text: str, target_username: Optional[str] = None) -> Dict[str, Any]:
+def _process_pgn_analysis(pgn_text: str, target_username: Optional[str] = None, limit=30) -> Dict[str, Any]:
     games, skipped = PGNParser.read(pgn_text, target_username=target_username)
     if not games:
         raise HTTPException(status_code=400, detail="PGN verisinden geçerli oyun ayrıştırılamadı.")
@@ -87,6 +89,14 @@ def _process_pgn_analysis(pgn_text: str, target_username: Optional[str] = None) 
     if not target_username and games:
         target_username = games[0]["white"]
 
+    for g in games:
+        identify(g)
+        g["speed"] = speed(g)
+    tree = opening_tree(games)
+    archive_count = len(games)
+    if all(g["start"] for g in games):
+        games.sort(key=lambda g:g["start"], reverse=True)
+    games = games[:limit]
     evaluator = StockfishEvaluator(depth=12)
     eval_data = []
     try:
@@ -98,7 +108,9 @@ def _process_pgn_analysis(pgn_text: str, target_username: Optional[str] = None) 
         evaluator.close()
 
     profile = FeatureExtractor.extract_player_profile(games, target_username, eval_data)
-    profile["summary"]["skipped"] = skipped
+    profile["summary"].update(skipped=skipped, archive_count=archive_count)
+    profile["tree"] = tree
+    profile["diversity"] = repertoire_diversity(tree)
     strategy = CounterStrategyGenerator.generate_strategy(profile)
     gm_similarity = None
 

@@ -62,6 +62,7 @@ class PGNParser:
         stream = io.StringIO(pgn_text)
         target = (target_username or "").strip().casefold()
         games, skipped = [], Counter()
+        seen = set()
         while (game := chess.pgn.read_game(stream)) is not None:
             h = dict(game.headers)
             white, black = h["White"].strip(), h["Black"].strip()
@@ -94,6 +95,13 @@ class PGNParser:
             end = timestamp(h, "EndDate", "EndTime")
             if start and not end and all(m["time_spent_sec"] is not None for m in moves):
                 end = start + timedelta(seconds=sum(m["time_spent_sec"] for m in moves))
+            uid = h.get("Link") or h.get("Site","")
+            if not uid.startswith("https://"):
+                uid = (white,black,h["Result"],tc,start,moves[0]["fen_before"],tuple(m["uci"] for m in moves))
+            if uid in seen:
+                skipped["duplicate"] += 1
+                continue
+            seen.add(uid)
             games.append({
                 "headers": h, "white": white, "black": black,
                 "result": h["Result"], "eco": h.get("ECO") if re.fullmatch("[A-E][0-9]{2}", h.get("ECO", "")) else None,

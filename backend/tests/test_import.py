@@ -30,3 +30,7 @@ def test_clock_increment_missing_and_mate():
     assert m[5]["time_spent_sec"] is None
     assert m[1]["mate"] == -2
     assert g["eco"] is None
+
+def test_repeated_export():
+    games,skip=PGNParser.read(pgn()*5)
+    assert len(games)==1 and skip=={"duplicate":4}

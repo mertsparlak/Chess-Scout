@@ -10,11 +10,13 @@ type Match = {
   gm_scores: Scores;
 };
 export type Opening = { name: string; count: number;share:Rate };
+export type Edge={san:string;uci:string;fen:string;sample:Rate;next:string|null;url:string|null;name:string|null;last:string|null;wins:number};
 export type Report = {
   target_username: string;
   profile: {
+    tree:Record<"white"|"black",Record<string,Edge[]>>;diversity:number|null;
     summary: {
-      total_games: number; sample:Rate; accuracy_confidence:Confidence;
+      archive_count:number;total_games: number; sample:Rate; accuracy_confidence:Confidence;
       win_rate_pct: number;
       avg_accuracy_pct: number | null;
       acpl: number | null;

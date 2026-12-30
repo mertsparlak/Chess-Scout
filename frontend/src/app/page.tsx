@@ -37,7 +37,7 @@ export default function Home() {
   const [engine, setEngine] = useState("Bağlanıyor");
   const [username, setUsername] = useState("mertparlaks");
   const [platform, setPlatform] = useState("lichess");
-  const [games, setGames] = useState(10);
+  const [games, setGames] = useState(20);
   const [token, setToken] = useState("");
   const [saved, setSaved] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -260,13 +260,14 @@ export default function Home() {
                         value={String(games)}
                         change={(v) => setGames(Number(v))}
                       >
-                        {[10, 15, 20].map((n) => (
+                        {[10, 15, 20, 30].map((n) => (
                           <option key={n} value={n}>
                             {n} oyun
                           </option>
                         ))}
                       </Select>
                     </div>
+                    <p className="muted">Açılış ağacı için en fazla 100 oyun, motor analizi için son {games} oyun.</p>
                     <Button
                       disabled={loading}
                       className="group min-h-14 text-base mt-1"

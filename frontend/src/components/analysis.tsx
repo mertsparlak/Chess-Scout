@@ -5,6 +5,7 @@ import { Check, X, Download, Printer } from "lucide-react";
 import { Tabs, TabsList, TabsContent, TabsTrigger } from "./ui/tabs";
 import { Button } from "./ui/button";
 import { BlurText, NumberTicker } from "./animations";
+import { OpeningExplorer } from "./board";
 import { Profile } from "./profile";
 import { number, percent, confidence, fraction, openingName, plain, type Report, type Opening } from "@/lib/report";
 import { exportMarkdownReport, printPDFReport } from "@/utils/exporter";
@@ -103,6 +104,7 @@ export default function Analysis({ report: r }: { report: Report }) {
               }
             >
               <Profile report={r} show={id === "all" || id === "profile"} />
+              {id==="opening" && <OpeningExplorer profile={r.profile}/>}
               <Openings
                 data={repertoire}
                 show={id === "all" || id === "opening"}
