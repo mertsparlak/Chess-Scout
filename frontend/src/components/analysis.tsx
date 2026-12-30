@@ -5,6 +5,7 @@ import { Check, X, Download, Printer } from "lucide-react";
 import { Tabs, TabsList, TabsContent, TabsTrigger } from "./ui/tabs";
 import { Button } from "./ui/button";
 import { BlurText, NumberTicker } from "./animations";
+import { Results,Clocks } from "./performance";
 import { Positions } from "./positions";
 import { OpeningExplorer } from "./board";
 import { Profile } from "./profile";
@@ -116,6 +117,8 @@ export default function Analysis({ report: r }: { report: Report }) {
                 timing={blunder_timing}
                 show={id === "all" || id === "timing"}
               />
+              <div className={id==="all"||id==="profile"?"":"hidden print:block"}><Results profile={r.profile}/></div>
+              <div className={id==="all"||id==="timing"?"col-span-full":"hidden print:block"}><Clocks profile={r.profile}/></div>
               <Strategy
                 strategy={r.counter_strategy}
                 show={id === "all" || id === "strategy"}

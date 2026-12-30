@@ -13,6 +13,7 @@ from app.analytics.tactical_detector import TacticalDetector
 from app.analytics.openings import identify, opening_tree, repertoire_diversity
 from app.analytics.metrics import speed
 from app.analytics.positions import critical_positions
+from app.analytics.performance import performance, time_data
 
 app = FastAPI(
     title="ChessMind Intelligence Platform API",
@@ -110,7 +111,10 @@ def _process_pgn_analysis(pgn_text: str, target_username: Optional[str] = None, 
 
     profile = FeatureExtractor.extract_player_profile(games, target_username, eval_data)
     profile["summary"].update(skipped=skipped, archive_count=archive_count)
-    profile["critical"] = critical_positions(list(zip(games, eval_data)))
+    pairs = list(zip(games, eval_data))
+    profile["critical"] = critical_positions(pairs)
+    profile["outcomes"] = performance(pairs)
+    profile["time"] = time_data(pairs)
     profile["tree"] = tree
     profile["diversity"] = repertoire_diversity(tree)
     strategy = CounterStrategyGenerator.generate_strategy(profile)
