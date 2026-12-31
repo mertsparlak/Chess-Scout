@@ -2,8 +2,8 @@
 
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat&logo=python&logoColor=white)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688?style=flat&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![React](https://img.shields.io/badge/React-18+-61DAFB?style=flat&logo=react&logoColor=black)](https://react.dev)
-[![Vite](https://img.shields.io/badge/Vite-5+-646CFF?style=flat&logo=vite&logoColor=white)](https://vitejs.dev)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react&logoColor=black)](https://react.dev)
+[![Next.js](https://img.shields.io/badge/Next.js-16-000000)](https://nextjs.org)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **Chess-Scout**, satranç oyuncularının psikolojik davranma kalıplarını, zamana karşı direncini, açılış zayıflıklarını ve efsanevi Büyükustalarla (GM) olan stil benzerliğini analiz eden; rakibi oyundan düşürmek için adım adım **Karşı Strateji Rehberi (Exploitation Blueprint)** üreten yapay zeka destekli bir oyuncu istihbarat platformudur.
@@ -23,7 +23,7 @@
 - **⏱️ Hata Zamanlama Dağılımı:** Dev hataların (Blunder) hamle aralıklarına göre analizi (*Açılış: Hamle 1-15, Orta Oyun: 16-30, Oyun Sonu: 31+*) ve kırılma noktası tespiti.
 - **🎯 Exploitation Blueprint:** Rakibin zayıflıklarını lehine çevirmek için adım adım **Yapılacaklar (DOs)** ve **Kaçınılacaklar (DON'Ts)** strateji kartları.
 - **📄 Rapor Dışa Aktarma:** Scouting analiz sonuçlarını tek tıkla **PDF** veya **Markdown** belgesi olarak indirme.
-- **🎨 Modern Slate Dark Arayüz:** Linear UI standartlarında minimal, göz yormayan karanlık tema ve sekmeli navigasyon.
+- **🎨 Oyuncu raporu** — Koyu temada metrik şeridi, sekmeli analiz ve erişilebilir radar tablosu.
 
 ---
 
@@ -35,8 +35,8 @@
 - **Analytics Engine:** Custom Feature Extractor, CAPS 2.0 Accuracy Formula, Weighted Euclidean GM Distance
 
 ### Frontend
-- **Framework:** React 18, Vite
-- **Styling:** Modern Vanilla CSS (Zero-slop Linear dark design system)
+- **Framework:** Next.js 16 App Router, React 19, TypeScript
+- **Styling:** Tailwind CSS 4, shadcn/ui, Motion ([tasarım sistemi](frontend/DESIGN.md))
 - **Charts:** Recharts (Radar / Spider Chart)
 - **Export Utility:** Client-side Markdown & PDF Print Exporter
 
@@ -74,16 +74,18 @@ python -m uvicorn app.main:app --reload --port 8000
 
 ---
 
-### 3. Frontend (React / Vite) Çalıştırma
+### 3. Frontend (Next.js) Çalıştırma
 
-Yeni bir terminal penceresi açın ve frontend dizinine geçin:
+Node.js 20.9 veya üzeri ile yeni bir terminalde çalıştırın.
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
-> Uygulama varsayılan olarak `http://localhost:5173` adresinde yayına girecektir.
+Arayüz [localhost:3000](http://localhost:3000) adresinde açılır. Next.js `/api` isteklerini `http://127.0.0.1:8000` adresine iletir. Farklı bir sunucu kullanıyorsanız `frontend/.env.local` içinde `SCOUT_API_TARGET` değerini başlatmadan veya derlemeden önce ayarlayın.
+
+Tip kontrolü için `npm run typecheck`, üretim derlemesi için `npm run build`, derlenen sürümü çalıştırmak için `npm start` kullanın.
 
 ---
 
