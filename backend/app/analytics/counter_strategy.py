@@ -1,86 +1,138 @@
-from typing import List, Dict, Any
+"""Preparation notes must point back to observations. Never infer a player's emotions."""
+
+
+def opening_plans(tree):
+    plans = []
+    for color, nodes in tree.items():
+        starts = nodes.get("root", [])
+        lines = (
+            [([], starts)]
+            if color == "white"
+            else [([e["san"]], nodes.get(e["next"], [])) for e in starts[:3]]
+        )
+        for prefix, edges in lines:
+            if not edges:
+                continue
+            e = edges[0]
+            sample = e["sample"]
+            if sample["total"] < 5 or sample["hits"] < 3 or sample["pct"] < 40:
+                continue
+            line = "1. " + " ".join([*prefix, e["san"]])
+            plans.append(
+                {
+                    "side": "black" if color == "white" else "white",
+                    "text": f"{line} hattını çalış. Bu konumda {sample['hits']}/{sample['total']} oyunda {e['san']} seçilmiş.",
+                    "url": e["url"],
+                    "confidence": sample["confidence"],
+                }
+            )
+    return plans
+
 
 class CounterStrategyGenerator:
     @staticmethod
-    def generate_strategy(profile: Dict[str, Any]) -> Dict[str, Any]:
-        scores = profile.get("scores", {})
-        weaknesses = profile.get("tactical_weaknesses", {})
-        repertoire = profile.get("repertoire", {})
-        summary = profile.get("summary", {})
-
-        acpl = summary.get("acpl", 50.0)
-        avg_acc = summary.get("avg_accuracy_pct", 80.0)
-        total_games = summary.get("total_games", 0)
-
-        tactical = scores.get("TacticalSkill", 50)
-        positional = scores.get("PositionalSkill", 50)
-        aggression = scores.get("Aggression", 50)
-        time_res = scores.get("TimePressureResistance", 50)
-        tree_div = scores.get("TreeDiversityIndex", 50)
-        tilt_idx = scores.get("TiltIndex", 0)
-        greed_idx = scores.get("GreedIndex", 0)
-        cascade_risk = scores.get("CascadeBlunderRisk", 0)
-        overconfidence = scores.get("OverconfidenceIndex", 0)
-
-        dos = []
-        donts = []
-        exploitation_steps = []
-
-        # 1. Greed & Trap Exploitation
-        if greed_idx > 40:
-            dos.append("Zehirli piyon veya sahte feda gibi görünen taktik tuzaklar kur.")
-            exploitation_steps.append(f"🎯 **Aşırı Açgözlülük Tuzağı (%{greed_idx} Greed Index):** Rakip materyale çok aç. Korunan piyonları veya pozisyonel olarak zayıf taşları yem olarak sun, tuzaklara düşecektir.")
-        
-        # 2. Cascade Blunder Exploitation
-        if cascade_risk > 25:
-            dos.append("Rakip ilk hatasını yaptığında hemen karmaşıklığı artır, nefes aldırma.")
-            exploitation_steps.append(f"💥 **Moral Çöküşü Baskısı (%{cascade_risk} Cascade Risk):** Rakip bir hata yaptıktan hemen sonraki 3 hamle içinde ikinci dev bir hatayı yapmaya çok yatkın. Tempoyu düşürme.")
-
-        # 3. Post-Loss Tilt or Post-Win Overconfidence
-        if tilt_idx > 30:
-            exploitation_steps.append(f"😡 **Tilt Manipülasyonu (%{tilt_idx} Tilt Index):** Üst üste maçlarda rakip kaybettiyse bir sonraki maça aşırı agresif ve kontrolsüz giriyor. Erken hamlelerde sağlam kalıp risk almasını bekle.")
-        if overconfidence > 30:
-            exploitation_steps.append(f"👑 **Aşırı Özgüven Manipülasyonu (%{overconfidence} Overconfidence):** Galibiyet ardından oynadığı maçlarda aşırı özgüvenle risk alıp hata yapıyor. Maçın başında tuzağa düşür.")
-
-        # 4. Opening Disruption
-        if tree_div < 40:
-            weak_openings = repertoire.get("weakest_openings", [])
-            weak_str = f" ({weak_openings[0]['name']})" if weak_openings else ""
-            dos.append("Rakibin sürekli oynadığı bilinen kalıpların dışına çıkan sürpriz açılışlar seç.")
-            exploitation_steps.append(f"📖 **Teori Dışına Çıkarma (%{tree_div} Tree Diversity):** Açılış repertuarı oldukça dar{weak_str}. 5. hamlede alışılmadık bir varyanta girerek rakibin ezberini boz.")
-
-        # 5. Time Trouble Trap
-        if time_res < 55:
-            dos.append("Süre 1 dakikanın altına düştüğünde taşları kesmeyip tahtayı karmaşık tut.")
-            exploitation_steps.append(f"⏳ **Zaman Şantajı (%{time_res} Time Resistance):** Rakibin süresi azaldığında pozisyonu basitleştirme; çoklu taş seçeneği bırakarak saatini eritmeye zorla.")
-
-        # 6. Tactical Specific Weaknesses
-        pins = weaknesses.get("pin_blunders", 0)
-        forks = weaknesses.get("fork_blunders", 0)
-        if pins > 0 or forks > 0:
-            exploitation_steps.append(f"🍴 **Taktik Motif Zayıflığı:** İncelenen oyunlarda rakip en çok Açmaz (Pin: {pins}) ve Çatal (Fork: {forks}) motiflerinde taş kaybetti. Şah ve vezir hatlarını hedefle.")
-
-        # If Grandmaster level (ACPL < 25) and few amateur blunders:
-        if acpl < 25:
-            exploitation_steps.append(f"🛡️ **Büyükusta Hassasiyeti (ACPL {acpl}):** Bu oyuncu dünya standartlarında sağlam hamle yapma doğruluğuna (%{avg_acc}) sahip. Basit hatalar yerine sadece derin açılış hazırlığı ve ekstrem zaman baskısında zorlanabilir.")
-
-        # Defaults if empty
-        if not dos:
-            dos.append("Erken aşamada merkez kontrolünü alarak alan üstünlüğü sağla.")
-            dos.append("Taş aktivitesini artırarak rakip şah kanadında zayıflık yarat.")
-        if not donts:
-            donts.append("Karmaşık ve çoklu taş fedalarının olduğu gereksiz hatlara girmekten kaçın.")
-            donts.append("Plan yapmadan acele piyon sürüşleri yapma.")
-
-        # Summary statement
-        if acpl < 25:
-            summary_stmt = f"İncelenen {total_games} oyunda ortalama %{avg_acc} doğrulukla (ACPL {acpl}) oynayan bu oyuncu, Usta seviyesinde hassasiyet ve üst düzey alan kontrolü gösteriyor."
-        else:
-            summary_stmt = f"İncelenen {total_games} oyunda ortalama %{avg_acc} doğrulukla (ACPL {acpl}) oynayan bu oyuncu, yüksek hata katsayısı ve belirgin davranış zayıflıkları sergiliyor."
-
+    def generate_strategy(profile):
+        s = profile["summary"]
+        steps = [
+            f"**Kapsam** · {s['moves']} hamlenin {s['measured']} tanesinde iki konum da değerlendirildi."
+        ]
+        plans = opening_plans(profile.get("tree", {}))
+        dos, donts = [], []
+        critical = profile.get("critical", {})
+        for ex in critical.get("examples", []):
+            if ex["games"] >= 2 and ex["reply"]:
+                plans.append(
+                    {
+                        "side": "white" if ex["color"] == "black" else "black",
+                        "text": f"{ex['visits']} oyunun {ex['games']} tanesinde bu konumda hata var. {ex['number']}. hamlede {ex['san']} gelirse {ex['reply']} yanıtını incele.",
+                        "url": ex["url"],
+                        "confidence": ex["confidence"],
+                        "fen": ex["after"],
+                    }
+                )
+                break
+        for tag, stat in critical.get("motifs", {}).items():
+            if stat["hits"] < 2 or tag not in (
+                "h_file",
+                "back_rank",
+                "fork",
+                "pin",
+                "loose",
+                "mate_one",
+            ):
+                continue
+            tip = {
+                "h_file": "h2 ve h7’de vezire destek veren taşları kontrol et.",
+                "back_rank": "Son sırada şahın kaçış karelerini ve kale girişlerini ara.",
+                "mate_one": "Her şah çekişte tek hamlede mat olasılığını kontrol et.",
+                "fork": "Aynı anda iki hedefe saldıran yanıtları ara.",
+                "pin": "Şah hattındaki açmazları kontrol et.",
+                "loose": "Savunmasız kalan taşlara bak.",
+            }[tag]
+            candidate = next(ex for ex in critical["examples"] if tag in ex["tags"])
+            steps.append(
+                f"**{stat['hits']}/{stat['total']} oyunda motif** · {tip} Örnek devam {candidate['line']}."
+            )
+        for kind, values in profile.get("time", {}).items():
+            a, b = values["rates"]["low"], values["rates"]["normal"]
+            if (
+                min(a["games"], b["games"]) >= 5
+                and min(a["total"], b["total"]) >= 20
+                and a["pct"] >= b["pct"] + 5
+            ):
+                dos.append(
+                    f"{kind.capitalize()} temposunda kendi süreni koru. Az sürede {a['hits']}/{a['total']}, normal sürede {b['hits']}/{b['total']} büyük hata var."
+                )
+        exit_stats = profile.get("book_exit", {})
+        if exit_stats.get("games", 0) >= 10 and exit_stats["drop"] >= 10:
+            dos.append(
+                f"Bilinen son açılış konumundan sonraki seçenekleri çalış. {exit_stats['games']} oyunda doğruluk ortalama {exit_stats['drop']} puan düştü."
+            )
+        style = profile.get("style", {})
+        for k, tip in [
+            ("long", "Karşı kanatlarda rok ihtimaline hazırlan."),
+            ("queens", "Vezir değişimli devamları çalış."),
+        ]:
+            sample = style.get(k, {})
+            if (
+                sample.get("total", 0) >= 10
+                and sample["games"] >= 5
+                and sample["pct"] >= (35 if k == "long" else 65)
+            ):
+                cause = "uzun rok" if k == "long" else "vezir değişimi"
+                dos.append(
+                    f"{tip} {sample['hits']}/{sample['total']} gözlemde {cause} seçildi."
+                )
+        outcomes = profile.get("outcomes", {}).get("all", {})
+        for key, tip in [
+            ("throw", "Gerideyken karşı oyun olanaklarını erken bırakma."),
+            ("comeback", "Öndeyken gereksiz karşı oyun verme."),
+        ]:
+            item = outcomes.get(key)
+            if item and item["total"] >= 5 and item["pct"] >= 30:
+                context = (
+                    "avantajdan kaybetti" if key == "throw" else "geriden puan aldı"
+                )
+                donts.append(
+                    f"{tip} Rakip {item['hits']}/{item['total']} oyunda {context}."
+                )
+        for k, values in profile.get("endgames", {}).items():
+            r = values["conversion"]
+            if r["total"] >= 5 and r["pct"] >= 75:
+                title = {
+                    "pawn": "piyon",
+                    "rook": "kale",
+                    "minor": "hafif taş",
+                    "queen": "vezir",
+                    "mixed": "karışık taş",
+                }[k]
+                donts.append(
+                    f"Gerideyken {title} sonuna otomatik geçme. Rakip bu sonlarda {r['hits']}/{r['total']} avantajı kazanca çevirdi."
+                )
         return {
-            "summary_statement": summary_stmt,
-            "exploitation_steps": exploitation_steps,
+            "summary_statement": f"{s['total_games']} oyun incelendi. {s['wins']} galibiyet, {s['draws']} beraberlik ve {s['losses']} mağlubiyet.",
+            "exploitation_steps": steps,
+            "plans": plans,
             "dos": dos,
-            "donts": donts
+            "donts": donts,
         }

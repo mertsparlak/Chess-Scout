@@ -79,11 +79,6 @@
     animation: enter 180ms ease-out;
   }
 }
-@media (min-width: 480px) and (max-width: 767px) {
-  main > section > img {
-    max-width: 7.5rem;
-  }
-}
 @media (max-width: 359px) {
   header .wrap {
     width: 96%;
@@ -112,7 +107,24 @@
   .wrap {
     width: 100%;
   }
-  .section,
+  .board {
+    print-color-adjust: exact;
+    max-width: 74mm;
+    break-inside: avoid;
+  }
+  .board [data-side="white"] {
+    color: #fff5df !important;
+  }
+  [data-slot="tabs"] {
+    display: block;
+  }
+  .row {
+    padding-block: 7px;
+  }
+  .section h3 {
+    break-after: avoid;
+  }
+  .row,
   li,
   tr {
     break-inside: avoid;

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Knight } from "@/components/knight";
 import dynamic from "next/dynamic";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import {
@@ -37,7 +37,7 @@ export default function Home() {
   const [engine, setEngine] = useState("Bağlanıyor");
   const [username, setUsername] = useState("mertparlaks");
   const [platform, setPlatform] = useState("lichess");
-  const [games, setGames] = useState(10);
+  const [games, setGames] = useState(20);
   const [token, setToken] = useState("");
   const [saved, setSaved] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -54,7 +54,11 @@ export default function Home() {
       });
       if (!response.ok) throw new Error();
       const info = await response.json();
-      setEngine(info.stockfish_available ? "Stockfish 16.1" : "Sezgisel motor");
+      setEngine(
+        info.stockfish_available
+          ? info.engine_name || "Stockfish"
+          : "Motor kapalı",
+      );
     } catch {
       setEngine("Çevrimdışı");
     }
@@ -109,12 +113,7 @@ export default function Home() {
         }),
       });
       const data = await res.json().catch(() => null);
-      if (
-        !res.ok ||
-        !data?.profile?.summary ||
-        !data.gm_similarity?.primary_match ||
-        !data.counter_strategy
-      ) {
+      if (!res.ok || !data?.profile?.summary || !data.counter_strategy) {
         setError(
           typeof data?.detail === "string"
             ? data.detail
@@ -261,13 +260,17 @@ export default function Home() {
                         value={String(games)}
                         change={(v) => setGames(Number(v))}
                       >
-                        {[10, 15, 20].map((n) => (
+                        {[10, 15, 20, 30].map((n) => (
                           <option key={n} value={n}>
                             {n} oyun
                           </option>
                         ))}
                       </Select>
                     </div>
+                    <p className="muted">
+                      Açılış ağacı için en fazla 100 oyun, motor analizi için
+                      son {games} oyun.
+                    </p>
                     <Button
                       disabled={loading}
                       className="group min-h-14 text-base mt-1"
@@ -355,15 +358,7 @@ export default function Home() {
                   )}
                 </form>
               </div>
-              <Image
-                src="/knight.webp"
-                alt=""
-                width={1254}
-                height={1254}
-                sizes="(min-width:1280px) 540px, (min-width:768px) 42vw, 28vw"
-                loading="eager"
-                className="absolute right-0 top-6 w-[29%] max-w-32 md:max-w-none md:static md:w-full mix-blend-screen opacity-90 pointer-events-none"
-              />
+              <Knight />
             </section>
             <ul className="grid gap-6 md:grid-cols-3 border-t py-8 sm:py-10">
               {features.map(([Icon, title, desc]) => (

@@ -1,323 +1,213 @@
-import math
-from typing import List, Dict, Any
-from collections import Counter
+import itertools
+from collections import Counter, defaultdict
+from datetime import timedelta
+
+from .metrics import avg, blunder, confidence, events, pressure, rate, won
+from .stockfish_eval import game_accuracy
+
+
+def timing(records):
+    labels = ["Açılış · 1–15", "Orta oyun · 16–30", "Geç aşama · 31+"]
+    groups = defaultdict(list)
+    for m in records:
+        n = m["move_number"]
+        groups[0 if n <= 15 else 1 if n <= 30 else 2].append(
+            (m["game_index"], blunder(m))
+        )
+    stats = [events(groups[i]) for i in range(3)]
+    total = sum(s["hits"] for s in stats)
+    peak = max(s["hits"] for s in stats)
+    leaders = [labels[i] for i, s in enumerate(stats) if s["hits"] == peak]
+    title = "Büyük hata gözlenmedi" if not total else " / ".join(leaders)
+    if not any(s["total"] for s in stats):
+        title = "Değerlendirme yok"
+    data = {
+        "peak_phase": title,
+        "peak_description": "Aralıklar hamle numarasına göre ayrılır. Oranlar her aralıktaki değerlendirilen hamleler üzerinden hesaplanır.",
+    }
+    for key, s in zip(["opening", "midgame", "late"], stats):
+        data[key + "_blunders"] = s["hits"]
+        data[key + "_moves"] = s["total"]
+        data[key + "_sample"] = s
+        data[key + "_pct"] = s["pct"]
+    return data
+
+
+def behavior(pairs):
+    groups = defaultdict(list)
+    ordered = sorted(
+        ((g, row) for g, row in pairs if g.get("start")), key=lambda p: p[0]["start"]
+    )
+    for (prev, _), (g, row) in itertools.pairwise(ordered):
+        end = prev["end"]
+        if (
+            not end
+            or not (prev["start"] <= end <= g["start"] <= end + timedelta(minutes=30))
+            or g["time_control"] != prev["time_control"]
+            or g.get("base") is None
+        ):
+            continue
+        key = (
+            "after_win"
+            if won(prev)
+            else "after_draw"
+            if prev["result"] == "1/2-1/2"
+            else "after_loss"
+        )
+        groups[key].extend((id(g), blunder(m)) for m in row)
+    for g, row in pairs:
+        next_window = 0
+        for i, m in enumerate(row):
+            groups["baseline"].append((id(g), blunder(m)))
+            if m["patterns"].get("is_capture"):
+                groups["captures"].append((id(g), blunder(m)))
+            low = pressure(g, m)
+            if low is not None:
+                groups["low" if low else "normal"].append((id(g), blunder(m)))
+            if i >= next_window and m["quality"] in ("mistake", "blunder"):
+                window = row[i + 1 : i + 4]
+                if len(window) == 3 and all(v.get("quality") for v in window):
+                    groups["cascade"].append((id(g), any(blunder(v) for v in window)))
+                    next_window = i + 4
+    return {
+        k: events(groups[k])
+        for k in (
+            "captures",
+            "cascade",
+            "after_win",
+            "after_loss",
+            "baseline",
+            "low",
+            "normal",
+        )
+    }
+
+
+def book_exit(pairs):
+    samples = []
+    for g, row in pairs:
+        last = g.get("book_ply")
+        if last is None:
+            continue
+        before = [m for m in row if m["ply"] < last][-5:]
+        after = [m for m in row if m["ply"] >= last][:5]
+        if min(len(before), len(after)) < 3:
+            continue
+        a, b = game_accuracy(before), game_accuracy(after)
+        if a is not None and b is not None:
+            samples.append((a, b))
+    return {
+        "games": len(samples),
+        "before": avg(a for a, b in samples),
+        "after": avg(b for a, b in samples),
+        "drop": avg(a - b for a, b in samples),
+        "confidence": confidence(len(samples), len(samples)),
+    }
+
+
+def repertoire(pairs):
+    counts = {"white": Counter(), "black": Counter()}
+    groups = defaultdict(list)
+    for g, row in pairs:
+        side = g["user_color"]
+        name = g.get("opening") or g.get("eco")
+        if not name:
+            continue
+        counts[side][name] += 1
+        early = [m for m in row if m["move_number"] <= 15 and m.get("cpl") is not None]
+        if early:
+            groups[(side, g.get("eco"), name)].append(
+                (won(g), avg(m["cpl"] for m in early))
+            )
+    lines = [
+        {
+            "eco": eco,
+            "name": name,
+            "color": side,
+            "games_played": len(vals),
+            "confidence": confidence(len(vals), len(vals)),
+            "acpl": avg(v for _, v in vals),
+            "win_rate_pct": rate(w for w, _ in vals)["pct"],
+        }
+        for (side, eco, name), vals in groups.items()
+    ]
+    lines.sort(key=lambda x: (x["games_played"] < 3, -x["acpl"]))
+    return {
+        **{
+            side + "_top": [
+                {
+                    "name": name,
+                    "count": n,
+                    "share": rate(
+                        [True] * n + [False] * (sum(counts[side].values()) - n)
+                    ),
+                }
+                for name, n in counts[side].most_common(3)
+            ]
+            for side in counts
+        },
+        "weakest_openings": lines[:3],
+    }
+
 
 class FeatureExtractor:
     @staticmethod
-    def extract_player_profile(games: List[Dict[str, Any]], target_username: str, eval_data: List[Dict[str, Any]]) -> Dict[str, Any]:
-        if not games:
-            return FeatureExtractor._get_empty_profile()
-
-        total_games = len(games)
-        wins, losses, draws = 0, 0, 0
-        
-        cpl_list = []
-        blunder_count = 0
-        mistake_count = 0
-        inaccuracy_count = 0
-        capture_blunders = 0
-
-        # Blunder Timing Distribution (Move Ranges)
-        opening_blunders = 0    # Moves 1-15
-        midgame_blunders = 0    # Moves 16-30
-        late_blunders = 0       # Moves 31+
-
-        # Tactical Patterns
-        fork_blunders = 0
-        pin_blunders = 0
-        skewer_blunders = 0
-        discovered_blunders = 0
-        queen_trades_accepted = 0
-
-        # Opening vs Midgame Accuracy Tracking
-        opening_cpl = []
-        midgame_cpl = []
-
-        # Time Panic metrics
-        time_panic_moves = 0
-        time_panic_blunders = 0
-        normal_time_moves = 0
-        normal_time_blunders = 0
-
-        # Opening Tree Diversity & Repertoire
-        opening_fen_set = set()
-        white_openings_counter = Counter()
-        black_openings_counter = Counter()
-        eco_performance = {}
-
-        # Game outcome tracking for Post-Win & Post-Loss shifts
-        post_win_blunders = 0
-        post_win_moves = 0
-        post_loss_blunders = 0
-        post_loss_moves = 0
-
-        # Cascade Blunder tracking
-        cascade_blunders = 0
-        total_initial_errors = 0
-
-        prev_game_outcome = None
-
-        for i, game in enumerate(games):
-            user_color = game["user_color"]
-            res = game["result"]
-            eco = game.get("eco", "A00")
-            opening_name = game.get("opening", "Unknown Opening")
-
-            if (user_color == "white" and res == "1-0") or (user_color == "black" and res == "0-1"):
-                game_outcome = "win"
-                wins += 1
-            elif res == "1/2-1/2":
-                game_outcome = "draw"
-                draws += 1
-            else:
-                game_outcome = "loss"
-                losses += 1
-
-            if user_color == "white":
-                white_openings_counter[opening_name] += 1
-            elif user_color == "black":
-                black_openings_counter[opening_name] += 1
-
-            if eco not in eco_performance:
-                eco_performance[eco] = {"name": opening_name, "cpl_sum": 0, "count": 0, "wins": 0, "games_count": 0}
-            
-            eco_performance[eco]["games_count"] += 1
-            if game_outcome == "win":
-                eco_performance[eco]["wins"] += 1
-
-            moves = game["moves"]
-            for m_idx, m in enumerate(moves[:8]):
-                opening_fen_set.add(m["fen_after"].split(" ")[0])
-
-            game_evals = eval_data[i] if i < len(eval_data) else []
-            recent_error_step = -10
-
-            for step, m_eval in enumerate(game_evals):
-                cpl = m_eval["cpl"]
-                cpl_list.append(cpl)
-                eco_performance[eco]["cpl_sum"] += cpl
-                eco_performance[eco]["count"] += 1
-
-                if step < 10:
-                    opening_cpl.append(cpl)
-                else:
-                    midgame_cpl.append(cpl)
-
-                qual = m_eval["quality"]
-                patterns = m_eval.get("patterns", {})
-
-                if qual == "blunder":
-                    blunder_count += 1
-
-                    # Categorize blunder timing by move step (0-indexed per ply)
-                    move_number = (step // 2) + 1
-                    if move_number <= 15:
-                        opening_blunders += 1
-                    elif move_number <= 30:
-                        midgame_blunders += 1
-                    else:
-                        late_blunders += 1
-
-                    if patterns.get("is_capture"):
-                        capture_blunders += 1
-                    if patterns.get("is_fork"):
-                        fork_blunders += 1
-                    if patterns.get("is_pin"):
-                        pin_blunders += 1
-                    if patterns.get("is_skewer"):
-                        skewer_blunders += 1
-                    if patterns.get("is_discovered"):
-                        discovered_blunders += 1
-
-                    if step - recent_error_step <= 3:
-                        cascade_blunders += 1
-                    total_initial_errors += 1
-                    recent_error_step = step
-
-                elif qual == "mistake":
-                    mistake_count += 1
-                    total_initial_errors += 1
-                    recent_error_step = step
-                elif qual == "inaccuracy":
-                    inaccuracy_count += 1
-
-                if patterns.get("is_queen_trade"):
-                    queen_trades_accepted += 1
-
-                clock = m_eval.get("clock_sec")
-                if clock is not None:
-                    if clock < 30.0:
-                        time_panic_moves += 1
-                        if qual == "blunder":
-                            time_panic_blunders += 1
-                    else:
-                        normal_time_moves += 1
-                        if qual == "blunder":
-                            normal_time_blunders += 1
-
-                if prev_game_outcome == "win":
-                    post_win_moves += 1
-                    if qual == "blunder":
-                        post_win_blunders += 1
-                elif prev_game_outcome == "loss":
-                    post_loss_moves += 1
-                    if qual == "blunder":
-                        post_loss_blunders += 1
-
-            prev_game_outcome = game_outcome
-
-        # Summary ACPL & Accuracy
-        acpl = sum(cpl_list) / max(1, len(cpl_list))
-        overall_accuracy = round(max(15.0, min(99.0, 100.0 * math.exp(-0.0035 * acpl))), 1)
-
-        opening_acpl = sum(opening_cpl) / max(1, len(opening_cpl)) if opening_cpl else acpl
-        midgame_acpl = sum(midgame_cpl) / max(1, len(midgame_cpl)) if midgame_cpl else acpl
-        opening_acc = round(max(15.0, min(99.0, 100.0 * math.exp(-0.0035 * opening_acpl))), 1)
-        midgame_acc = round(max(15.0, min(99.0, 100.0 * math.exp(-0.0035 * midgame_acpl))), 1)
-        out_of_book_drop = round(max(0.0, opening_acc - midgame_acc), 1)
-
-        # Game-Normalized Frequency Metrics
-        greed_index = min(100, int((capture_blunders / max(1, total_games)) * 120))
-        cascade_blunder_risk = min(100, int((cascade_blunders / max(1, total_games)) * 120))
-
-        normal_blunder_rate = (normal_time_blunders / max(1, normal_time_moves)) * 100
-        time_panic_blunder_rate = (time_panic_blunders / max(1, time_panic_moves)) * 100
-        time_resistance = max(10, min(99, int(100 - (time_panic_blunder_rate * 2.5))))
-
-        post_loss_rate = (post_loss_blunders / max(1, post_loss_moves)) * 100
-        tilt_index_score = min(100, int(post_loss_rate * 15))
-
-        post_win_rate = (post_win_blunders / max(1, post_win_moves)) * 100
-        overconfidence_index = min(100, int(post_win_rate * 15))
-
-        tree_diversity = min(100, int((len(opening_fen_set) / max(1, total_games * 4)) * 100))
-
-        # Blunder Timing Percentages
-        total_blunders_denom = max(1, blunder_count)
-        op_blunder_pct = round((opening_blunders / total_blunders_denom) * 100, 1)
-        mid_blunder_pct = round((midgame_blunders / total_blunders_denom) * 100, 1)
-        late_blunder_pct = round((late_blunders / total_blunders_denom) * 100, 1)
-
-        if late_blunders >= midgame_blunders and late_blunders >= opening_blunders:
-            peak_phase = "Oyun Sonu / Geç Aşama (Hamle 31+)"
-            peak_desc = f"Hataların %{late_blunder_pct}'si Hamle 31'den sonra yapılmaktadır. Rakibi oyunu uzatarak baskı altına alın."
-        elif midgame_blunders >= opening_blunders:
-            peak_phase = "Orta Oyun (Hamle 16 - 30)"
-            peak_desc = f"Hataların %{mid_blunder_pct}'si Hamle 16-30 arasında gerçekleşmektedir. Taş kırışmalarında karmaşıklık yaratın."
-        else:
-            peak_phase = "Erken Aşama / Açılış (Hamle 1 - 15)"
-            peak_desc = f"Hataların %{op_blunder_pct}'si ilk 15 hamlede oluşmaktadır. Teoriden erken çıkararak doğrudan saldırın."
-
-        # Scaled Tactical & Positional scores matching ACPL scale
-        tactical_score = max(15, min(99, int(100.0 * math.exp(-0.003 * acpl))))
-        positional_score = max(20, min(99, int(100.0 * math.exp(-0.0025 * acpl))))
-        endgame_score = max(15, min(99, int(100.0 * math.exp(-0.003 * acpl))))
-        aggression_score = max(30, min(95, int(55 + (greed_index * 0.3) + (tree_diversity * 0.15))))
-
-        # Detailed ECO Repertoire & Vulnerability Matrix
-        eco_vulnerabilities = []
-        for eco_code, data in eco_performance.items():
-            if data["count"] > 0:
-                eco_acpl = round(data["cpl_sum"] / data["count"], 1)
-                eco_games = data["games_count"]
-                win_pct = round((data["wins"] / max(1, eco_games)) * 100, 1)
-                eco_accuracy = round(max(15.0, min(99.0, 100.0 * math.exp(-0.0035 * eco_acpl))), 1)
-
-                eco_vulnerabilities.append({
-                    "eco": eco_code,
-                    "name": data["name"],
-                    "acpl": eco_acpl,
-                    "accuracy_pct": eco_accuracy,
-                    "win_rate_pct": win_pct,
-                    "games_played": eco_games,
-                    "wins": data["wins"]
-                })
-
-        # Sort weakest openings by highest ACPL & lowest win rate
-        eco_vulnerabilities.sort(key=lambda x: (x["acpl"], -x["win_rate_pct"]), reverse=True)
-
-        white_repertoire = [{"name": name, "count": cnt} for name, cnt in white_openings_counter.most_common(3)]
-        black_repertoire = [{"name": name, "count": cnt} for name, cnt in black_openings_counter.most_common(3)]
-
-        return {
-            "summary": {
-                "total_games": total_games,
-                "wins": wins,
-                "losses": losses,
-                "draws": draws,
-                "win_rate_pct": round((wins / max(1, total_games)) * 100, 1),
-                "acpl": round(acpl, 1),
-                "avg_accuracy_pct": overall_accuracy,
-                "opening_accuracy_pct": opening_acc,
-                "midgame_accuracy_pct": midgame_acc,
-                "out_of_book_accuracy_drop_pct": out_of_book_drop,
-                "blunders_per_game": round(blunder_count / max(1, total_games), 2)
-            },
-            "scores": {
-                "TacticalSkill": tactical_score,
-                "PositionalSkill": positional_score,
-                "Aggression": aggression_score,
-                "RiskTaking": int((aggression_score + tilt_index_score) / 2),
-                "TimePressureResistance": time_resistance,
-                "TreeDiversityIndex": tree_diversity,
-                "TiltIndex": tilt_index_score,
-                "GreedIndex": greed_index,
-                "OverconfidenceIndex": overconfidence_index,
-                "CascadeBlunderRisk": cascade_blunder_risk,
-                "EndgameSkill": endgame_score
-            },
-            "blunder_timing": {
-                "opening_blunders": opening_blunders,
-                "midgame_blunders": midgame_blunders,
-                "late_blunders": late_blunders,
-                "opening_pct": op_blunder_pct,
-                "midgame_pct": mid_blunder_pct,
-                "late_pct": late_blunder_pct,
-                "peak_phase": peak_phase,
-                "peak_description": peak_desc
-            },
-            "tactical_weaknesses": {
-                "fork_blunders": fork_blunders,
-                "pin_blunders": pin_blunders,
-                "skewer_blunders": skewer_blunders,
-                "discovered_blunders": discovered_blunders,
-                "capture_blunders": capture_blunders,
-                "queen_trades_accepted": queen_trades_accepted
-            },
-            "repertoire": {
-                "white_top": white_repertoire,
-                "black_top": black_repertoire,
-                "weakest_openings": eco_vulnerabilities[:3]
-            },
-            "metrics": {
-                "normal_blunder_rate_pct": round(normal_blunder_rate, 2),
-                "time_panic_blunder_rate_pct": round(time_panic_blunder_rate, 2),
-                "unique_opening_fens": len(opening_fen_set)
-            }
+    def extract_player_profile(games, target_username, eval_data):
+        pairs = list(zip(games, eval_data, strict=True))
+        for index, (g, row) in enumerate(pairs):
+            for i, m in enumerate(row):
+                m["game_index"] = index
+                m.setdefault("move_number", i + 1)
+                m.setdefault("patterns", {})
+        records = [m for row in eval_data for m in row]
+        measured = [m for m in records if m.get("quality")]
+        b = behavior(pairs)
+        t = timing(records)
+        wins = rate(won(g) for g in games)
+        draws = sum(g["result"] == "1/2-1/2" for g in games)
+        acpl = avg(m.get("cpl") for m in measured)
+        games_acc = [game_accuracy(row) for row in eval_data]
+        covered = sum(x is not None for x in games_acc)
+        mistakes = [m for m in measured if blunder(m)]
+        motifs = {
+            key + "_blunders": sum(
+                bool(m["patterns"].get("is_" + key)) for m in mistakes
+            )
+            for key in ("capture", "fork", "pin", "discovered", "skewer")
         }
-
-    @staticmethod
-    def _get_empty_profile() -> Dict[str, Any]:
+        motifs["queen_trades_accepted"] = sum(
+            bool(m["patterns"].get("is_queen_trade")) for m in records
+        )
+        games_seen = sum(any(m.get("quality") for m in row) for row in eval_data)
+        sources = Counter(s for m in records for s in m.get("sources", []))
         return {
             "summary": {
-                "total_games": 0, "wins": 0, "losses": 0, "draws": 0, "win_rate_pct": 0,
-                "acpl": 0, "avg_accuracy_pct": 0, "opening_accuracy_pct": 0, "midgame_accuracy_pct": 0,
-                "out_of_book_accuracy_drop_pct": 0, "blunders_per_game": 0
+                "total_games": len(games),
+                "wins": wins["hits"],
+                "draws": draws,
+                "losses": len(games) - wins["hits"] - draws,
+                "win_rate_pct": wins["pct"],
+                "acpl": acpl,
+                "avg_accuracy_pct": avg(games_acc),
+                "blunders_per_game": round(len(mistakes) / games_seen, 2)
+                if games_seen
+                else None,
+                "accuracy_games": covered,
+                "moves": len(records),
+                "measured": len(measured),
+                "cp_moves": sum(m.get("cpl") is not None for m in measured),
+                "mate_moves": sum(
+                    m.get("mate_before") is not None or m.get("mate_after") is not None
+                    for m in measured
+                ),
+                "sources": dict(sources),
+                "sample": wins,
+                "accuracy_confidence": confidence(covered, covered),
             },
-            "scores": {
-                "TacticalSkill": 50, "PositionalSkill": 50, "Aggression": 50, "RiskTaking": 50,
-                "TimePressureResistance": 50, "TreeDiversityIndex": 50, "TiltIndex": 0, "GreedIndex": 0,
-                "OverconfidenceIndex": 0, "CascadeBlunderRisk": 0, "EndgameSkill": 50
-            },
-            "blunder_timing": {
-                "opening_blunders": 0, "midgame_blunders": 0, "late_blunders": 0,
-                "opening_pct": 0, "midgame_pct": 0, "late_pct": 0,
-                "peak_phase": "Dengeli Dağılım", "peak_description": "Dev hata verisi yetersiz."
-            },
-            "tactical_weaknesses": {
-                "fork_blunders": 0, "pin_blunders": 0, "skewer_blunders": 0, "discovered_blunders": 0,
-                "capture_blunders": 0, "queen_trades_accepted": 0
-            },
-            "repertoire": {"white_top": [], "black_top": [], "weakest_openings": []},
-            "metrics": {"normal_blunder_rate_pct": 0, "time_panic_blunder_rate_pct": 0, "unique_opening_fens": 0}
+            "book_exit": book_exit(pairs),
+            "behavior": b,
+            "blunder_timing": t,
+            "tactical_weaknesses": motifs,
+            "repertoire": repertoire(pairs),
+            "scores": {k: v["pct"] for k, v in b.items()},
         }
